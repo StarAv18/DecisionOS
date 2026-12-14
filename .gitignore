@@ -9,3 +9,4 @@ __pycache__/
 .vercel/
 next-env.d.ts
 docs/DecisionOS_Codex_Engineering_Playbook.pdf
+apps/web/out/

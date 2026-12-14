@@ -4,6 +4,8 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request, Response, HTTPException, Depends, Query
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
+from pathlib import Path
 from pydantic import BaseModel, Field
 from sqlalchemy import (
     create_engine,
@@ -347,3 +349,11 @@ def answer(data: Question, w=Depends(current)):
         "answer": facts[key]
         + f" {w.source} v{w.version} · {a['line'][0][0]} to {a['line'][-1][0]} UTC · Completed items only."
     }
+
+
+# Keep the API routes first. Serve only the compiled dashboard in single-host mode.
+if os.getenv("STATIC_DASHBOARD") == "1" or os.getenv("RENDER"):
+    public = Path(__file__).resolve().parent / "apps/web/out"
+    if not (public / "index.html").is_file():
+        raise RuntimeError("Build the static dashboard before starting")
+    app.mount("/", StaticFiles(directory=public, html=True), name="dashboard")
