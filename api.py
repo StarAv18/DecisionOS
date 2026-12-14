@@ -29,7 +29,15 @@ url = (
 )
 if os.getenv("RENDER") and not url.startswith("postgresql+psycopg://"):
     raise RuntimeError("Persistent PostgreSQL required")
-db = create_engine(url, pool_pre_ping=True, hide_parameters=True)
+import certifi
+from sqlalchemy.engine import make_url
+
+database_url = make_url(url)
+if (database_url.host or "").endswith(".neon.tech"):
+    database_url = database_url.update_query_dict(
+        {"sslmode": "verify-full", "sslrootcert": certifi.where()}
+    )
+db = create_engine(database_url, pool_pre_ping=True, hide_parameters=True)
 
 
 class Base(DeclarativeBase):
@@ -115,7 +123,50 @@ async def lifespan(app):
 
         try:
             startup_transfer(os.environ["TRANSFER_SOURCE_URL"], db)
-        except Exception:
+        except Exception as exc:
+            # Never emit raw driver errors, DSNs, SQL parameters or workspace data.
+            import traceback
+
+            locations = [
+                frame.lineno
+                for frame in traceback.extract_tb(exc.__traceback__)
+                if frame.filename.endswith("migration_rehearsal.py")
+            ]
+            reason = next(
+                (
+                    x
+                    for x in (
+                        "channel binding",
+                        "certificate",
+                        "password authentication",
+                        "timeout",
+                        "timed out",
+                        "could not translate",
+                        "name resolution",
+                        "permission denied",
+                        "does not exist",
+                        "connection refused",
+                        "ssl error",
+                        "connection is insecure",
+                        "connection failed",
+                        "wrong source",
+                        "wrong destination",
+                        "drain jobs",
+                        "unexpected source",
+                        "row verification",
+                    )
+                    if x in str(exc).lower()
+                ),
+                "unclassified",
+            )
+            print(
+                "Migration failure",
+                type(exc).__name__,
+                locations,
+                reason,
+                getattr(getattr(exc, "orig", None), "sqlstate", None),
+                flush=True,
+            )
             raise RuntimeError("Workspace transfer stopped before activation") from None
     Base.metadata.create_all(db)
     stop = threading.Event()
