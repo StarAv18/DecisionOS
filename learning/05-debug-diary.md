@@ -6,3 +6,9 @@
 
 ## 2026-12-14 · Hosting
 The first Render release returned 200 on /health/ready but 404 on /. API readiness alone cannot establish a working dashboard. The Vercel API permitted user lookup but denied project creation. For one-host deployment we export the Next app in render-build.sh, register API routes first and mount only apps/web/out as static files. Local verification on port 8150 passed the browser journey. Run the hosted check independently after release. A separate Vercel build still uses rewrites.
+
+## 2026-12-14 · Neon migration
+- The Neon key was accepted by the management API and the MCP branch lookup. Direct PostgreSQL connections from Cloud were refused. Move the transfer to the authorized Render service using its internal source endpoint and the verified Neon writer.
+- The first startup aborted before any target table appeared. No raw database exceptions were logged. The successful retry used the certifi trust bundle with verify-full. The first release suppressed the driver details, so the precise original failure is unconfirmed.
+- A cloud Chromium run reported an untrusted certificate even though curl verified the service. Used a disposable browser home with the environment's system-trusted proxy roots. Do not turn off TLS verification.
+- Teach-back. Why might a health check keep a database awake? Har probe agar SQL chalaye, toh DB ko idle time nahi milta. Use a liveness probe for the process, then check SQL readiness separately during release verification.

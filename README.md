@@ -2,7 +2,7 @@
 
 **[Open the live DecisionOS demo](https://decisionos-api-32lj.onrender.com/)** · [Hosted browser verification](https://github.com/StarAv18/DecisionOS/actions/runs/49268324853)
 
-The free Render service can take a minute to wake up. Please use synthetic data only. The demo database expires on January 13, 2027 unless migrated or upgraded.
+The free Render service can take a minute to wake up. Please use synthetic data only. The app now uses Neon PostgreSQL. The active Neon branch had no scheduled expiry at migration. Free-tier usage, retention and availability limits still apply. The former Render database is no longer required.
 
 E-commerce analytics with a private dashboard, CSV validation, next-day sales estimates, inactivity signals, scenario modeling and daily exports. Preview with synthetic data only.
 
@@ -22,7 +22,7 @@ On the seeded synthetic evaluation window, the median of the last three matching
 
 ## Deployment
 
-The live demo uses one Render service for the static Next.js dashboard, FastAPI and the forecast worker, with a separate PostgreSQL database. Release 11b1225 was checked on desktop and mobile widths. The Render service uses manual deployment. Use bash render-build.sh for its build and the start command in render.yaml. Verify both the homepage and /health/ready, then run Public dashboard verification. The independent Vercel option below requires permission to create a project.
+The live demo uses one Render service for the static Next.js dashboard, FastAPI and the forecast worker, with Neon PostgreSQL in Singapore. See the [database runbook](docs/neon-operations.md) for verification and rollback boundaries. The Render service uses manual deployment. Use bash render-build.sh for its build and the start command in render.yaml. Use /health/live for platform probes. Verify both the homepage and /health/ready, then run Public dashboard verification. The independent Vercel option below requires permission to create a project.
 
 1. Review current pricing and limits. Use a private PostgreSQL database with backups. Render requires DATABASE_URL. Use render.yaml from this repository as a Blueprint, supplying the database URL securely. The service runs a single API process with an embedded worker. Verify HTTPS /health/ready before continuing.
 2. Optionally import this repository in Vercel with root directory apps/web, Next.js preset and Node 24. Set API_ORIGIN to the Render HTTPS origin without a trailing slash before building. Verify the same-origin session cookie, metrics, forecast, import and sign-out using synthetic data. Record a public URL only after verification.
