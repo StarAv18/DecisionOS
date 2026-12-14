@@ -29,7 +29,7 @@ url = (
 )
 if os.getenv("RENDER") and not url.startswith("postgresql+psycopg://"):
     raise RuntimeError("Persistent PostgreSQL required")
-db = create_engine(url, pool_pre_ping=True)
+db = create_engine(url, pool_pre_ping=True, hide_parameters=True)
 
 
 class Base(DeclarativeBase):
@@ -89,11 +89,20 @@ def work():
         return True
 
 
+wake = threading.Event()
+
+
 def worker(stop):
     while not stop.is_set():
         try:
             if not work():
-                stop.wait(1)
+                # A sleeping database should not be woken by an empty queue.
+                with Session(db) as s:
+                    active = s.scalar(
+                        select(Space.lease).where(Space.job == "running").limit(1)
+                    )
+                wake.wait(max(1, active - int(time.time()) + 1) if active else None)
+                wake.clear()
         except Exception:
             logging.exception("Queue error")
             stop.wait(5)
@@ -101,12 +110,20 @@ def worker(stop):
 
 @asynccontextmanager
 async def lifespan(app):
+    if os.getenv("TRANSFER_SOURCE_URL"):
+        from migration_rehearsal import startup_transfer
+
+        try:
+            startup_transfer(os.environ["TRANSFER_SOURCE_URL"], db)
+        except Exception:
+            raise RuntimeError("Workspace transfer stopped before activation") from None
     Base.metadata.create_all(db)
     stop = threading.Event()
     thread = threading.Thread(target=worker, args=(stop,), daemon=True)
     thread.start()
     yield
     stop.set()
+    wake.set()
     thread.join(3)
 
 
@@ -117,6 +134,12 @@ counts = {}
 
 @app.middleware("http")
 async def guard(request: Request, call_next):
+    if os.getenv("PAUSE_WRITES") == "1" and request.method == "POST":
+        return JSONResponse(
+            {"detail": "Database maintenance in progress. Please retry shortly."},
+            503,
+            headers={"Retry-After": "90"},
+        )
     if request.method == "POST":
         if request.headers.get("x-decision") != "1":
             return Response(status_code=403)
@@ -303,6 +326,7 @@ def train(w=Depends(current), s=Depends(session)):
         raise HTTPException(409, "Already queued")
     w.log("Forecast requested")
     s.commit()
+    wake.set()
     return {"job": "queued"}
 
 

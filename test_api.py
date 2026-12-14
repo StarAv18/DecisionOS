@@ -150,3 +150,11 @@ def test_daily_distinct():
     result = summary(sample(), 30)
     assert sum(row[0] for row in result["daily"]) == result["values"][0]
     assert sum(row[1] for row in result["daily"]) == result["values"][1]
+
+
+def test_maintenance(monkeypatch):
+    monkeypatch.setenv("PAUSE_WRITES", "1")
+    a = client()
+    assert a.post("session").status_code == 503
+    assert a.get("metrics").status_code == 401
+    assert TestClient(app).get("/health/ready").status_code == 200
