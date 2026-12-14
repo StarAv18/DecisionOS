@@ -10,3 +10,10 @@ In analytics_core.summary, group order IDs and buyers by UTC date before drawing
 
 ## 2026-12-14 · Public verification
 Render served release 11b1225 with PostgreSQL. GitHub Actions run 49268324853 checked the public homepage, database readiness, synthetic metrics, forecast with 16.57% WAPE, scenario, analyst, CSV download, mobile navigation, withheld churn, CSV replacement, persistence after reload and sign-out. Account creation ran locally only. A browser request for favicon.ico returned 404. The site has no custom tab icon. Vercel user lookup worked but project creation and direct deployment returned 403. The free PostgreSQL database expires January 13, 2027. Migrate before expiry to preserve data.
+
+## 2026-12-14 · Neon preparation from cd7e2af
+The cloud OAuth callback targets loopback on the cloud computer. Browser approval from a separate device requires a supported handoff. Never put a callback URL, connection string or API key in chat. neon_check.py uses the Neon HTTPS API to verify organization, project, branch and a single read-write endpoint. The live check still needs the secure key. The five mock checks in test_neon_check.py test filtering and mismatches, not live access.
+
+Run .venv/bin/python -m pytest -q (19 passed locally). With local Compose PostgreSQL on 127.0.0.1 and its local POSTGRES_PASSWORD exported, run .venv/bin/python migration_rehearsal.py. It creates two disposable local databases, leaves them for inspection, and rehearses copying 12 synthetic records twice. No production connection is used by the local runner. A read-only repeatable snapshot keeps the source stable. Destination DDL and inserts are rolled back after full row comparisons. Active jobs and pre-existing tables fail closed. Session tokens are cleared. Rollback ka matlab hai ki test ke changes save nahi hote.
+
+Before a real transfer, verify branch ownership and expiry, back up and restore-test the source, pause writes, drain jobs, use a direct TLS connection, verify all records and test the destination before switching traffic. Keep the source intact. This rehearsal has no cutover or commit mode.
