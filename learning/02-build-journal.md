@@ -7,3 +7,6 @@ Next exercise. Compare the selected model on untouched orders. Add deploy-time m
 
 ## 2026-12-14 · UI release from 630fce1
 In analytics_core.summary, group order IDs and buyers by UTC date before drawing daily traces. Distinct monthly buyers cannot be inferred by summing daily counts. Ek buyer do din aaye toh daily count dono din badhega, monthly sirf ek baar. The dashboard now links to the outlook and the forecast panel compares MAE using bars, with exact values in text. Verify by hand with one receipt containing two items. npm run build passed. pytest passed 14 tests on SQLite and the same 14 on PostgreSQL 16. node apps/web/smoke.mjs passed on desktop and mobile widths. These are local results.
+
+## 2026-12-14 · Public verification
+Render served release 11b1225 with PostgreSQL. GitHub Actions run 49268324853 checked the public homepage, database readiness, synthetic metrics, forecast with 16.57% WAPE, scenario, analyst, CSV download, mobile navigation, withheld churn, CSV replacement, persistence after reload and sign-out. Account creation ran locally only. A browser request for favicon.ico returned 404. The site has no custom tab icon. Vercel user lookup worked but project creation and direct deployment returned 403. The free PostgreSQL database expires January 13, 2027. Migrate before expiry to preserve data.
