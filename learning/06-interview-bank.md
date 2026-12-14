@@ -10,3 +10,12 @@
 Tradeoff. A JSON snapshot makes replacement atomic but scans the entire dataset. Design indexed item and order tables with composite tenant keys.
 
 Exercise. Create three item lines across two orders with one discount. Predict sales, AOV and customers. Add a cancelled line and write a regression test proving totals stay unchanged.
+
+## Deployment follow-up
+1. Why can /health/ready return 200 while the UI fails? Which mount in api.py handles /?
+2. Why use same-origin API requests? Which Next configuration supplies the development rewrite?
+3. How does a static export change rendering? Which build flag selects it?
+4. How do you prevent navigation from shadowing API routes? Where is StaticFiles registered?
+5. How can a release succeed locally but fail publicly? Which GitHub Actions steps verify the hosted site?
+
+Exercise. In a disposable local copy, build the static site and serve it on a second port. Compare the network requests with Next development mode. Explain the effects of a cold start in your own words.

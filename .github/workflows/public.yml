@@ -1,0 +1,29 @@
+name: Public dashboard verification
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/public.yml']
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      SMOKE_URL: https://decisionos-api-32lj.onrender.com
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund
+        working-directory: apps/web
+      - name: Check public dashboard and database readiness
+        run: |
+          curl -fsS --retry 20 --retry-delay 10 --retry-all-errors --max-time 100 "$SMOKE_URL/health/ready" | grep -q '"ok":true'
+          curl -fsS --retry 20 --retry-delay 10 --retry-all-errors --max-time 100 "$SMOKE_URL/" | grep -q 'DecisionOS'
+      - name: Verify desktop and mobile journeys in a fresh synthetic session
+        run: CHROME="$(command -v google-chrome)" node apps/web/smoke.mjs

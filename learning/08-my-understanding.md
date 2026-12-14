@@ -8,3 +8,7 @@ Leave unchecked until you can demonstrate each step.
 - [ ] Distinguish local verification from deployment.
 
 Record the date, commit, your explanation, evidence, mistakes and next exercise. Repeat after one day and one week.
+
+- [ ] Explain why a successful API check can coexist with a broken homepage.
+- [ ] Demonstrate the difference between signing into a service and permission to create a project.
+- [ ] Find the deployed commit and public smoke test independently.
