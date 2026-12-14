@@ -1,0 +1,349 @@
+import os, hashlib, secrets, time, csv, logging, threading
+from datetime import datetime, UTC
+from contextlib import asynccontextmanager
+from fastapi import FastAPI, Request, Response, HTTPException, Depends, Query
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field
+from sqlalchemy import (
+    create_engine,
+    Column,
+    String,
+    JSON,
+    Integer,
+    select,
+    update,
+    delete,
+    or_,
+)
+from sqlalchemy.orm import DeclarativeBase, Session
+from sqlalchemy.exc import IntegrityError
+from analytics_core import sample, parse, summary, forecast, simulate, series
+
+url = (
+    os.getenv("DATABASE_URL", "sqlite:///decision.db")
+    .replace("postgres://", "postgresql://", 1)
+    .replace("postgresql://", "postgresql+psycopg://", 1)
+)
+if os.getenv("RENDER") and not url.startswith("postgresql+psycopg://"):
+    raise RuntimeError("Persistent PostgreSQL required")
+db = create_engine(url, pool_pre_ping=True)
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+class Space(Base):
+    __tablename__ = "spaces"
+    id = Column(String, primary_key=True)
+    email = Column(String, unique=True)
+    password = Column(String)
+    token = Column(String, unique=True)
+    expires = Column(Integer)
+    name = Column(String)
+    source = Column(String)
+    rows = Column(JSON)
+    version = Column(Integer, default=1)
+    job = Column(String, default="idle")
+    lease = Column(Integer, default=0)
+    result = Column(JSON, nullable=True)
+    scenarios = Column(JSON, default=list)
+    audit = Column(JSON, default=list)
+
+    def log(self, event):
+        self.audit = [[datetime.now(UTC).isoformat(), event], *(self.audit or [])][:100]
+
+
+def work():
+    with Session(db, expire_on_commit=False) as s:
+        now = int(time.time())
+        pending = or_(
+            Space.job == "queued", (Space.job == "running") & (Space.lease < now)
+        )
+        w = s.scalar(select(Space).where(pending).limit(1))
+        if not w:
+            return False
+        match = (Space.id == w.id) & (Space.version == w.version)
+        if not s.execute(
+            update(Space)
+            .where(match, pending)
+            .values(job="running", lease=now + 300)
+            .execution_options(synchronize_session=False)
+        ).rowcount:
+            return False
+        s.commit()
+        try:
+            result, status = forecast(w.rows), "ready"
+        except Exception:
+            logging.exception("Forecast failed")
+            result, status = None, "failed"
+        s.execute(
+            update(Space)
+            .where(match, Space.lease == now + 300, Space.job == "running")
+            .values(job=status, result=result, lease=0)
+        )
+        s.commit()
+        return True
+
+
+def worker(stop):
+    while not stop.is_set():
+        try:
+            if not work():
+                stop.wait(1)
+        except Exception:
+            logging.exception("Queue error")
+            stop.wait(5)
+
+
+@asynccontextmanager
+async def lifespan(app):
+    Base.metadata.create_all(db)
+    stop = threading.Event()
+    thread = threading.Thread(target=worker, args=(stop,), daemon=True)
+    thread.start()
+    yield
+    stop.set()
+    thread.join(3)
+
+
+app = FastAPI(lifespan=lifespan)
+prefix = "/api/v1"
+counts = {}
+
+
+@app.middleware("http")
+async def guard(request: Request, call_next):
+    if request.method == "POST":
+        if request.headers.get("x-decision") != "1":
+            return Response(status_code=403)
+        length = request.headers.get("content-length", "")
+        limit = 2000000 if request.url.path.endswith("/imports") else 4096
+        if not length.isdecimal() or len(length) > 8 or int(length) > limit:
+            return JSONResponse({"detail": "Body missing or too large"}, 413)
+        bucket = int(time.time()) // 60
+        if counts.get("time") != bucket:
+            counts.clear()
+            counts["time"] = bucket
+        key = request.url.path.split("/")[-1]
+        counts[key] = counts.get(key, 0) + 1
+        if counts[key] > {"session": 30, "model-runs": 10, "imports": 30}.get(key, 100):
+            return JSONResponse({"detail": "Retry next minute"}, 429)
+    response = await call_next(request)
+    response.headers["Cache-Control"] = "private, no-store"
+    return response
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid(request, exc):
+    return JSONResponse({"detail": "Check input fields and allowed ranges"}, 422)
+
+
+@app.get("/health/live")
+def live():
+    return {"ok": True}
+
+
+@app.get("/health/ready")
+def ready():
+    with Session(db) as s:
+        s.execute(select(Space.id).limit(1))
+    return live()
+
+
+def session():
+    with Session(db) as s:
+        yield s
+
+
+def digest(x):
+    return hashlib.sha256(x.encode()).hexdigest()
+
+
+def current(request: Request, s=Depends(session)):
+    statement = select(Space).where(
+        Space.token == digest(request.cookies.get("sid", "")),
+        Space.expires > int(time.time()),
+    )
+    if request.method == "POST":
+        statement = statement.with_for_update()
+    w = s.scalar(statement)
+    if not w:
+        raise HTTPException(401, "Sign in again")
+    return w
+
+
+class Account(BaseModel):
+    email: str = Field(pattern=r"^[^ @]+@[^ @]+\.[^ @]+$", max_length=120)
+    password: str = Field(min_length=10, max_length=128)
+    name: str = Field(default="", max_length=48)
+
+
+@app.post(prefix + "/session")
+def login(response: Response, data: Account | None = None, s=Depends(session)):
+    key = secrets.token_hex(16)
+    if data:
+        email = data.email.lower()
+        w = s.scalar(select(Space).where(Space.email == email))
+        salt = w.id if w else key
+        password = hashlib.scrypt(
+            data.password.encode(), salt=salt.encode(), n=16384, r=8, p=1
+        ).hex()
+        if data.name.strip():
+            if w:
+                raise HTTPException(409, "Account exists")
+            w = Space(
+                id=key,
+                name=data.name.strip(),
+                email=email,
+                password=password,
+                source="Empty",
+                rows=[],
+            )
+        elif not w or not secrets.compare_digest(w.password, password):
+            raise HTTPException(401, "Check your credentials")
+    else:
+        s.execute(
+            delete(Space).where(Space.email.is_(None), Space.expires < int(time.time()))
+        )
+        w = Space(
+            id=key, name="Northstar Store", source="Synthetic demo", rows=sample()
+        )
+    token = secrets.token_urlsafe(32)
+    w.token = digest(token)
+    w.expires = int(time.time()) + 86400
+    w.log("Session started")
+    s.add(w)
+    try:
+        s.commit()
+    except IntegrityError:
+        raise HTTPException(409, "Account exists")
+    response.set_cookie(
+        "sid",
+        token,
+        httponly=True,
+        samesite="strict",
+        secure=bool(os.getenv("RENDER")),
+        max_age=86400,
+    )
+    return live()
+
+
+@app.post(prefix + "/logout")
+def logout(response: Response, w=Depends(current), s=Depends(session)):
+    w.token = None
+    s.commit()
+    response.delete_cookie("sid")
+    return live()
+
+
+@app.get(prefix + "/metrics")
+def metrics(days: int = Query(30, ge=1, le=365), w=Depends(current)):
+    return dict(
+        name=w.name,
+        source=w.source,
+        version=w.version,
+        job=w.job,
+        result=w.result,
+        scenarios=w.scenarios,
+        audit=w.audit,
+        **(summary(w.rows, days) if w.rows else {}),
+    )
+
+
+@app.post(prefix + "/imports")
+async def upload(
+    request: Request,
+    w=Depends(current),
+    s=Depends(session),
+    preview: bool = False,
+    demo: bool = False,
+):
+    if demo:
+        rows = sample()
+    else:
+        raw = await request.body()
+        if len(raw) > 2000000:
+            raise HTTPException(413, "Maximum 2 MB")
+        try:
+            rows = parse(raw)
+        except (ValueError, csv.Error) as e:
+            raise HTTPException(
+                422, str(e) if type(e) == ValueError else "Invalid UTF-8 CSV"
+            )
+    if preview:
+        return dict(count=len(rows), items=rows[:3])
+    w.rows = rows
+    w.source = "Synthetic demo" if demo else "Orders CSV"
+    w.version += 1
+    w.job = "idle"
+    w.result = None
+    w.scenarios = []
+    w.log("Imported dataset v" + str(w.version))
+    s.commit()
+    return live()
+
+
+@app.post(prefix + "/model-runs", status_code=202)
+def train(w=Depends(current), s=Depends(session)):
+    if not w.rows or len(series(w.rows)) < 56:
+        raise HTTPException(422, "Need 56 calendar days")
+    if not s.execute(
+        update(Space)
+        .where(
+            Space.id == w.id,
+            Space.version == w.version,
+            Space.job.in_(["idle", "failed", "ready"]),
+        )
+        .values(job="queued")
+    ).rowcount:
+        raise HTTPException(409, "Already queued")
+    w.log("Forecast requested")
+    s.commit()
+    return {"job": "queued"}
+
+
+class Scenario(BaseModel):
+    change: float = Field(ge=-90, le=100)
+    elasticity: float = Field(ge=-5, le=0)
+    uplift: float = Field(ge=0, le=100)
+    cost: int = Field(ge=0, le=10000000)
+    marketing: int = Field(ge=0, le=100000000)
+
+
+@app.post(prefix + "/scenarios")
+def scenario(data: Scenario, w=Depends(current), s=Depends(session)):
+    if not w.rows:
+        raise HTTPException(422, "No data")
+    if len(w.scenarios) >= 20:
+        raise HTTPException(429, "20 scenarios per dataset")
+    result = simulate(w.rows, data)
+    w.scenarios = [result, *w.scenarios]
+    w.log("Scenario saved")
+    s.commit()
+    return result
+
+
+class Question(BaseModel):
+    question: str = Field(max_length=120)
+    days: int = Field(ge=1, le=365)
+
+
+@app.post(prefix + "/assistant/query")
+def answer(data: Question, w=Depends(current)):
+    if not w.rows:
+        raise HTTPException(422, "No data")
+    a = summary(w.rows, data.days)
+    facts = {
+        "sales": f"Net sales were ${a['values'][0] / 100:,.2f}.",
+        "orders": f"{a['values'][1]} completed orders.",
+        "customers": f"{a['values'][3]} unique buyers.",
+    }
+    key = data.question.lower().strip(" ?")
+    if key not in facts:
+        raise HTTPException(422, "Ask about sales, orders or customers")
+    return {
+        "answer": facts[key]
+        + f" {w.source} v{w.version} · {a['line'][0][0]} to {a['line'][-1][0]} UTC · Completed items only."
+    }

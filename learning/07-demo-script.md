@@ -1,0 +1,2 @@
+# Demo
+Start bash run.sh after installation. Point out synthetic data, UTC and USD. Compare 7 and 30 days. Explain the June 5 anomaly without claiming fraud. Run Forecasts, explain the median and withheld churn predictions. Reconcile Analyst sales with the same date range. Save a full-history scenario. Export daily sales. Sign out in Settings, create a disposable account and preview the template. The template produces $79.00. Never replace real orders during a demo.

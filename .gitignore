@@ -1,0 +1,11 @@
+.env*
+*.db*
+.venv/
+node_modules/
+.next/
+__pycache__/
+.pytest_cache/
+*.tsbuildinfo
+.vercel/
+next-env.d.ts
+docs/DecisionOS_Codex_Engineering_Playbook.pdf

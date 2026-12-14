@@ -1,0 +1,1 @@
+Restore the local dashboard and private data path. Validate money and session boundaries, then evaluate past-only models against weekly and persistence baselines. Reserve a final 14-day holdout. Validate a real browser journey before publishing code. Require verified provider access, persistence and security checks before external launch. No paid resources.
