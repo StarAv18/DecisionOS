@@ -453,3 +453,161 @@ footer {
     display: none;
   }
 }
+
+/* Workspace navigation and daily KPI traces */
+body {
+  background: #f3f6fa;
+}
+aside {
+  background: linear-gradient(164deg, #152e42, #0b1d31 68%);
+  color: white;
+  border: 0;
+}
+aside h2 svg {
+  stroke: #5ce0c2;
+}
+aside label,
+.profile small {
+  color: #9db1c6;
+}
+aside button {
+  color: #d5e0ed;
+  background: transparent;
+}
+aside button:hover {
+  background: #203e54;
+  color: white;
+}
+aside button.active {
+  background: #116359;
+  color: #edfffa;
+  box-shadow: inset 3px 0 #63e6c7;
+}
+aside .store {
+  background: #ffffff09;
+  border-color: #ffffff29;
+  color: white;
+}
+.profile {
+  border-color: #ffffff20;
+}
+.profile strong {
+  background: #214a57;
+  color: #89f2e0;
+}
+aside em {
+  background: #ffdeac;
+  color: #86441c;
+}
+nav small:before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #009579;
+}
+article {
+  box-shadow: 0 2px 6px #223b5606;
+}
+.cards article {
+  position: relative;
+  container-type: inline-size;
+}
+.trend {
+  position: absolute;
+  right: 18px;
+  bottom: 18px;
+  width: 27%;
+  max-width: 102px;
+}
+@container (max-width:195px) {
+  .trend {
+    display: none;
+  }
+}
+.lower {
+  align-items: stretch;
+}
+.lower article {
+  padding: 19px 22px;
+}
+.outlook {
+  background: linear-gradient(118deg, #eaf9f6, #f7fffe);
+  border-color: #c2e3dc;
+  color: #09554e;
+}
+.outlook button {
+  margin: 10px 0 0;
+  background: #fff;
+  border-color: #b2d9d2;
+  color: #006e60;
+}
+.outlook strong {
+  display: block;
+  font-size: 24px;
+  margin-top: 15px;
+}
+.outlook p {
+  color: #416364;
+  margin: 8px 0;
+}
+.forecastStats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: #edf8f6;
+  border-radius: 14px;
+  gap: 20px;
+  padding: 24px;
+  margin: 20px 0;
+}
+.forecastStats h1 {
+  margin-top: 6px;
+  color: #005f56;
+}
+.comparison {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 30px;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+.track,
+.track div {
+  border-radius: 6px;
+  height: 8px;
+}
+.track {
+  background: #edf1f6;
+  margin-top: 8px;
+}
+button,
+a {
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+:focus-visible {
+  outline: 3px solid #42bca9;
+  outline-offset: 3px;
+}
+@media (max-width: 720px) {
+  .forecastStats,
+  .comparison {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .forecastStats h1 {
+    font-size: 22px;
+  }
+  .trend {
+    display: none;
+  }
+  .lower article {
+    padding: 15px;
+  }
+  .title {
+    gap: 16px;
+  }
+}

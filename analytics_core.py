@@ -106,10 +106,14 @@ def summary(rows, days):
 
     products = Counter()
     customers = {}
+    receipts = {d: set() for d, _ in line[-days:]}
+    buyers = {d: set() for d in receipts}
     for day, o, c, p, q, v in rows:
         customers[c] = day
         if day >= line[-min(days, len(line))][0]:
             products[p] += v
+            receipts[day].add(o)
+            buyers[day].add(c)
     alerts = []
     for i in range(28, len(line)):
         past = [v for d, v in line[i - 28 : i]]
@@ -119,6 +123,10 @@ def summary(rows, days):
             alerts.append([*line[i], m])
     return dict(
         line=line[-days:],
+        daily=[
+            [v, len(receipts[d]), round(v / max(1, len(receipts[d]))), len(buyers[d])]
+            for d, v in line[-days:]
+        ],
         previous=line[-2 * days : -days] if len(line) >= 2 * days else [],
         values=totals(line[-days:]),
         before=totals(line[-2 * days : -days]) if len(line) >= 2 * days else [0] * 4,

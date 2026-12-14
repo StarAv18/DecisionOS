@@ -4,3 +4,6 @@ The previous machine had unpublished files. Rebuilt the local journey in the new
 Executed npm run build in apps/web, strict TypeScript passed. Ran .venv/bin/python -m pytest -q against SQLite and again with a fresh local PostgreSQL 16 test database. Each run passed 13 tests. Ran node apps/web/smoke.mjs against the local SQLite preview. Desktop and mobile checks, signup, forecast, export, simulation, lookup, import and reload passed. No hosted CI result claimed. Provider access still requires configuration.
 
 Next exercise. Compare the selected model on untouched orders. Add deploy-time migration tests, independent throttling and authenticated provider checks.
+
+## 2026-12-14 · UI release from 630fce1
+In analytics_core.summary, group order IDs and buyers by UTC date before drawing daily traces. Distinct monthly buyers cannot be inferred by summing daily counts. Ek buyer do din aaye toh daily count dono din badhega, monthly sirf ek baar. The dashboard now links to the outlook and the forecast panel compares MAE using bars, with exact values in text. Verify by hand with one receipt containing two items. npm run build passed. pytest passed 14 tests on SQLite and the same 14 on PostgreSQL 16. node apps/web/smoke.mjs passed on desktop and mobile widths. These are local results.

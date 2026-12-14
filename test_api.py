@@ -143,3 +143,10 @@ def test_late_data_cannot_change_selection():
     assert result["model"] == "Seasonal median"
     assert result["validation"]["Weekly"]["wape"] == 26.08
     assert result["scores"]["Weekly"]["wape"] is None
+
+
+def test_daily_distinct():
+    assert summary(parse(raw), 7)["daily"] == [[1100, 1, 1100, 1]]
+    result = summary(sample(), 30)
+    assert sum(row[0] for row in result["daily"]) == result["values"][0]
+    assert sum(row[1] for row in result["daily"]) == result["values"][1]

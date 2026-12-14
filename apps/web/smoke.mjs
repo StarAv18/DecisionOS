@@ -17,12 +17,14 @@ try {
   const click = (name) =>
     p.getByRole("button", { name, exact: true }).first().click();
   await p.waitForSelector(".ring");
+  assert.equal(await p.locator(".trend").count(),4);
   await p.evaluate(() => document.fonts.ready);
   await p.screenshot({ path: "/tmp/dashboard.png", fullPage: true });
   await p.getByText("$112,768.00").waitFor();
   await click("Forecasts");
   await click("Run forecast");
-  await p.getByText(/16.57%/).waitFor();
+  await p.getByText(/WAPE 16.57%/).waitFor();
+  assert.equal(await p.locator(".comparison").count(),4);
   await p.screenshot({ path: "/tmp/forecast.png" });
   await click("Simulator");
   await click("Calculate and save");

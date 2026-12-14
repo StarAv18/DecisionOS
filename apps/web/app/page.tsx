@@ -77,6 +77,45 @@ async function api(path: string, body?: unknown) {
   if (!r.ok) throw Error(data.detail || "Check the fields and try again.");
   return data;
 }
+function Trend({ values, index }: { values: number[]; index: number }) {
+  if (values.length < 2) return null;
+  const min = Math.min(...values),
+    span = Math.max(...values) - min;
+  const points = values
+    .map((v, i) =>
+      [
+        (100 * i) / (values.length - 1),
+        span ? 30 - (26 * (v - min)) / span : 17,
+      ].join(","),
+    )
+    .join(" ");
+  return (
+    <svg
+      className="trend"
+      viewBox="0 0 100 34"
+      aria-hidden="true"
+      style={{ color: ["#008675", "#496be2", "#8a52ce", "#c67b11"][index] }}
+    >
+      <defs>
+        <linearGradient id={"spark" + index} x2="0" y2="1">
+          <stop stopColor="currentColor" stopOpacity=".25" />
+          <stop offset="1" stopColor="currentColor" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <polygon
+        points={"0,34 " + points + " 100,34"}
+        fill={"url(#spark" + index + ")"}
+      />
+      <polyline
+        points={points}
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinejoin="round"
+        fill="none"
+      />
+    </svg>
+  );
+}
 function Chart({ line, prev }: { line: Point[]; prev: Point[] }) {
   const [hover, set] = useState(-1);
   const top = Math.max(400, ...[...line, ...prev].map((r) => r[1]));
@@ -324,7 +363,10 @@ export default function Home() {
         ) : error ? (
           <button onClick={() => location.reload()}>Retry</button>
         ) : (
-          <p>Loading workspace…</p>
+          <p>
+            Loading your workspace… The first request can take a minute while
+            the server starts.
+          </p>
         )}
         {footer}
       </main>
@@ -397,6 +439,7 @@ export default function Home() {
                 </label>
               )}
               <button
+                aria-current={i === page ? "page" : undefined}
                 className={i === page ? "active" : ""}
                 onClick={() => go(i)}
               >
@@ -576,6 +619,10 @@ export default function Home() {
                           <Icon size={17} />
                           {name}
                         </div>
+                        <Trend
+                          index={i}
+                          values={d.daily.map((row: number[]) => row[i])}
+                        />
                         <strong>
                           {i % 2
                             ? d.values[i].toLocaleString()
@@ -603,7 +650,30 @@ export default function Home() {
                 <Chart line={line} prev={d.previous} />
                 <Mix items={d.products} total={d.values[0]} />
               </div>
-              {alertList}
+              <div className="panels lower">
+                {alertList}
+                <article className="outlook">
+                  <header>
+                    <h3>Sales outlook</h3>
+                    <ChartNoAxesCombined size={21} />
+                  </header>
+                  {result ? (
+                    <>
+                      <strong>{money(result.next)}</strong>
+                      <p>Next day · {result.model}</p>
+                    </>
+                  ) : (
+                    <p>
+                      Compare four methods using your sales history to estimate
+                      tomorrow’s revenue.
+                    </p>
+                  )}
+                  <button onClick={() => go(2)}>
+                    {result ? "Review forecast" : "Explore forecasts"}{" "}
+                    <ArrowRight size={16} />
+                  </button>
+                </article>
+              </div>
               <p>
                 Net sales include completed items less discounts. Average order
                 value divides net sales by distinct completed orders. Customers
@@ -628,7 +698,24 @@ export default function Home() {
               </p>
               {result && (
                 <>
-                  <h1>{money(result.next)}</h1>
+                  <div className="forecastStats">
+                    <div>
+                      <small>Next-day estimate</small>
+                      <h1>{money(result.next)}</h1>
+                    </div>
+                    <div>
+                      <small>Mean absolute error</small>
+                      <h1>{money(result.scores[result.model].mae)}</h1>
+                    </div>
+                    <div>
+                      <small>Weighted error</small>
+                      <h1>
+                        {result.scores[result.model].wape == null
+                          ? "Unavailable"
+                          : result.scores[result.model].wape + "%"}
+                      </h1>
+                    </div>
+                  </div>
                   <p>
                     {result.model} · Selected by lowest mean absolute error over
                     the 14 days before the evaluation window.
@@ -637,11 +724,30 @@ export default function Home() {
                     One-day forecasts · {result.start} to {result.end}
                   </h3>
                   {Object.entries(result.scores).map(([name, s]: any) => (
-                    <div className="row record" key={name}>
-                      <span>
-                        {name}
-                        {result.model === name ? " ✓" : ""}
-                      </span>{" "}
+                    <div className="comparison" key={name}>
+                      <div>
+                        <b>
+                          {name}
+                          {result.model === name ? " ✓" : ""}
+                        </b>
+                        <div className="track">
+                          <div
+                            style={{
+                              width:
+                                (100 * s.mae) /
+                                  Math.max(
+                                    1,
+                                    ...Object.values(result.scores).map(
+                                      (x: any) => x.mae,
+                                    ),
+                                  ) +
+                                "%",
+                              background:
+                                result.model === name ? "#008574" : "#9aadc3",
+                            }}
+                          />
+                        </div>
+                      </div>
                       MAE {money(s.mae)} · RMSE {money(s.rmse)} · WAPE{" "}
                       {s.wape ?? "—"}%
                     </div>
