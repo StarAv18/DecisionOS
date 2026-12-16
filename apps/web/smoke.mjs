@@ -29,6 +29,65 @@ try {
   await p.getByText(/WAPE 16.57%/).waitFor();
   assert.equal(await p.locator(".comparison").count(), 4);
   await p.screenshot({ path: "/tmp/forecast.png" });
+  await click("Analytics");
+  await p.locator(".biTiles").getByText("$112,768.00").waitFor();
+  await p.reload();
+  await p.locator(".biTiles").getByText("$112,768.00").waitFor();
+  await p.screenshot({ path: "/tmp/analytics.png", fullPage: true });
+  await p.getByLabel("Time interval").selectOption("week");
+  await click("Orders");
+  await p.locator(".biTable button").first().click();
+  await p.locator(".biBack").click();
+  await click("Forecast quality");
+  await p.getByText("16.57%", { exact: true }).waitFor();
+  assert.equal(await p.locator(".biTable tbody tr").count(), 14);
+  await p.screenshot({ path: "/tmp/quality.png", fullPage: true });
+  await click("Power BI");
+  await p
+    .getByText(/Power BI isn’t connected|Sign in to open this report/)
+    .waitFor();
+  if (!hosted) {
+    await p.route("**/api/v1/powerbi/embed", (route) =>
+      route.fulfill({ status: 502, json: { detail: "test" } }),
+    );
+    await click("Sales & products");
+    await click("Power BI");
+    await p.getByText("Couldn’t open Power BI").waitFor();
+    await p.unroute("**/api/v1/powerbi/embed");
+    // Exercise the real SDK while keeping both token and iframe offline.
+    await p.route("https://app.powerbi.com/**", (route) =>
+      route.fulfill({ contentType: "text/html", body: "<html></html>" }),
+    );
+    const reportId = crypto.randomUUID();
+    await p.route("**/api/v1/powerbi/embed", (route) =>
+      route.fulfill({
+        json: {
+          status: "ready",
+          reportId,
+          embedUrl: "https://app.powerbi.com/reportEmbed?reportId=" + reportId,
+          accessToken: "offline-test",
+          expiration: new Date(Date.now() + 900000).toISOString(),
+        },
+      }),
+    );
+    await click("Try again");
+    await p.locator(".biFrame iframe").waitFor({ state: "attached" });
+    await click("Sales & products");
+    assert.equal(await p.locator(".biFrame iframe").count(), 0);
+    await p.unroute("**/api/v1/powerbi/embed");
+    await click("Power BI");
+    await p
+      .getByText(/Power BI isn’t connected|Sign in to open this report/)
+      .waitFor();
+  }
+  await click("Sales & products");
+  await p.locator(".biTiles").waitFor();
+  await p.setViewportSize({ width: 375, height: 812 });
+  await p.screenshot({ path: "/tmp/analytics-mobile.png", fullPage: true });
+  assert(
+    await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+  );
+  await p.setViewportSize({ width: 1400, height: 1050 });
   await click("Simulator");
   await click("Calculate and save");
   await p.getByText(/→/).waitFor();
@@ -62,6 +121,17 @@ try {
   await p.locator(".cards strong").first().getByText("$1.90").waitFor();
   await p.reload();
   await p.locator(".cards strong").first().getByText("$1.90").waitFor();
+  await click("Data sources");
+  await p
+    .locator("input[type=file]")
+    .setInputFiles(
+      new URL("../../powerbi/example.csv", import.meta.url).pathname,
+    );
+  await click("Confirm replacement");
+  await p.locator(".cards strong").first().getByText("$69.00").waitFor();
+  await click("Analytics");
+  await p.getByLabel("Category", { exact: true }).selectOption("Kitchen");
+  await p.locator(".biTiles").getByText("$35.00").waitFor();
   await click("Settings");
   await click("Sign out / switch account");
   if (!hosted) {

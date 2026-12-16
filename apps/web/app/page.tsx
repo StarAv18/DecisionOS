@@ -1,7 +1,9 @@
 "use client";
+import Analytics from "./Analytics";
 import { useEffect, useState, useRef } from "react";
 import {
   Layers,
+  ChartColumnBig,
   LayoutDashboard,
   Users,
   ChartNoAxesCombined,
@@ -34,6 +36,7 @@ const pages = [
   "Simulator",
   "Reports",
   "Settings",
+  "Analytics",
 ];
 const icons = [
   LayoutDashboard,
@@ -45,6 +48,7 @@ const icons = [
   SlidersHorizontal,
   FileText,
   Settings,
+  ChartColumnBig,
 ];
 const colors = [
   "#0c9681",
@@ -273,7 +277,26 @@ export default function Home() {
     [answer, A] = useState("");
   const id = useRef(0),
     initial = useRef(false);
+  useEffect(() => {
+    function sync() {
+      P(
+        location.pathname.startsWith("/analytics")
+          ? 9
+          : (history.state?.decisionPage ?? 0),
+      );
+      O(false);
+    }
+    sync();
+    window.addEventListener("popstate", sync);
+    return () => window.removeEventListener("popstate", sync);
+  }, []);
   function go(i: number) {
+    if (i !== page) {
+      const path = i === 9 ? "/analytics/" : "/";
+      const method = i === 9 || page === 9 ? "pushState" : "replaceState";
+      window.history[method]({ decisionPage: i }, "", path);
+      window.scrollTo(0, 0);
+    }
     P(i);
     O(false);
     E("");
@@ -425,7 +448,8 @@ export default function Home() {
           {d.name}
           <ChevronDown size={15} />
         </button>
-        {pages.map((p, i) => {
+        {[0, 9, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => {
+          const p = pages[i];
           const Icon = icons[i];
           return (
             <div key={p}>
@@ -512,7 +536,14 @@ export default function Home() {
             )}
           </header>
           {notice}
-          {page === 8 ? (
+          {page === 9 ? (
+            <Analytics
+              key={d.version}
+              result={result}
+              go={go}
+              hasRows={!!line.length}
+            />
+          ) : page === 8 ? (
             <article>
               <h3>{d.name}</h3>
               <p>One workspace per account. Demo sessions are temporary.</p>
@@ -540,13 +571,13 @@ export default function Home() {
               <h3>Import order items</h3>
               <p>
                 UTF-8 CSV · USD · ISO timestamps with timezone · 2 MB / 10,000
-                rows. One row per order and product. Completed items only.
-                Import replaces existing data and scenarios. Use synthetic data
-                in this preview.
+                rows. One row per order and product. An optional category column
+                can group products. Completed items only. Import replaces
+                existing data and scenarios. Use synthetic data in this preview.
               </p>
               <a
                 download="orders.csv"
-                href="data:text/csv,order_id,customer_id,ordered_at,currency,status,product_id,quantity,unit_price_minor,discount_minor%0A1,C1,2026-01-01T00:00:00Z,USD,completed,Shirt,2,4000,100"
+                href="data:text/csv,order_id,customer_id,ordered_at,currency,status,product_id,quantity,unit_price_minor,discount_minor,category%0A1,C1,2026-01-01T00:00:00Z,USD,completed,Shirt,2,4000,100,Apparel"
               >
                 Download template
               </a>

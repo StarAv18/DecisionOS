@@ -32,10 +32,14 @@ def sample():
 
 def parse(raw):
     reader = csv.DictReader(io.StringIO(raw.decode("utf-8-sig")), strict=True)
-    if sorted(reader.fieldnames or []) != sorted(FIELDS):
+    if sorted(reader.fieldnames or []) not in (
+        sorted(FIELDS),
+        sorted([*FIELDS, "category"]),
+    ):
         raise ValueError("Use the template headers")
     seen = set()
     orders = {}
+    categories = {}
     rows = []
     for n, r in enumerate(reader, 2):
         try:
@@ -66,7 +70,10 @@ def parse(raw):
                 raise ValueError
             seen.add(key)
             if r["status"] == "completed":
-                rows.append([day, key[0], r["customer_id"], key[1], q, q * p - d])
+                tag = [r["category"]] if "category" in r else []
+                if categories.setdefault(key[1], tag) != tag:
+                    raise ValueError
+                rows.append([day, key[0], r["customer_id"], key[1], q, q * p - d, *tag])
         except (ValueError, OverflowError):
             raise ValueError(f"Invalid or duplicate item at row {n}")
     rows.sort()
@@ -82,7 +89,7 @@ def series(rows):
     start = date.fromisoformat(rows[0][0])
     days = Counter()
     for r in rows:
-        days[r[0]] += r[-1]
+        days[r[0]] += r[5]
     return [
         [str(start + timedelta(days=i)), days[str(start + timedelta(days=i))]]
         for i in range((date.fromisoformat(rows[-1][0]) - start).days + 1)
@@ -95,7 +102,7 @@ def summary(rows, days):
     def totals(period):
         dates = {d for d, v in period}
         items = [r for r in rows if r[0] in dates]
-        sales = sum(r[-1] for r in items)
+        sales = sum(r[5] for r in items)
         orders = len({r[1] for r in items})
         return [
             sales,
@@ -108,7 +115,7 @@ def summary(rows, days):
     customers = {}
     receipts = {d: set() for d, _ in line[-days:]}
     buyers = {d: set() for d in receipts}
-    for day, o, c, p, q, v in rows:
+    for day, o, c, p, q, v, *_ in rows:
         customers[c] = day
         if day >= line[-min(days, len(line))][0]:
             products[p] += v
@@ -187,6 +194,12 @@ def forecast(rows):
         validation=validation,
         scores=evaluate(len(y) - 14),
         next=predictions[-1][best],
+        history=[
+            dict(
+                day=d, actual=v, predicted=estimate[best], error=abs(v - estimate[best])
+            )
+            for (d, v), estimate in zip(line[-14:], predictions[14:28], strict=True)
+        ],
         start=line[-14][0],
         end=line[-1][0],
         churn=churn(rows),
@@ -213,7 +226,7 @@ def churn(rows):
         cutoff = end - timedelta(days=offset)
         features = {}
         future = set()
-        for t, o, c, p, q, v in rows:
+        for t, o, c, p, q, v, *_ in rows:
             age = (cutoff - date.fromisoformat(t)).days
             if -60 <= age < 0:
                 future.add(c)
@@ -271,7 +284,7 @@ def churn(rows):
 
 def simulate(rows, s):
     units = sum(r[4] for r in rows)
-    price = Decimal(sum(r[-1] for r in rows)) / units
+    price = Decimal(sum(r[5] for r in rows)) / units
     change = Decimal(str(s.change)) / 100
     projected = max(
         0,

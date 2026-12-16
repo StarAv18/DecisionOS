@@ -1,5 +1,8 @@
 import os, hashlib, secrets, time, csv, logging, threading
-from datetime import datetime, UTC
+from datetime import date, datetime, UTC
+from typing import Literal
+from bi_analytics import analyze
+from bi_embed import embed
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request, Response, HTTPException, Depends, Query
 from fastapi.exceptions import RequestValidationError
@@ -326,6 +329,32 @@ def metrics(days: int = Query(30, ge=1, le=365), w=Depends(current)):
         audit=w.audit,
         **(summary(w.rows, days) if w.rows else {}),
     )
+
+
+@app.get(prefix + "/analytics")
+def analytics(
+    start: date | None = None,
+    end: date | None = None,
+    category: str | None = Query(None, max_length=80),
+    product: str | None = Query(None, max_length=80),
+    grain: Literal["day", "week", "month"] = "day",
+    w=Depends(current),
+):
+    if not w.rows:
+        return {"empty": True}
+    try:
+        return dict(
+            version=w.version,
+            source=w.source,
+            **analyze(w.rows, start, end, category, product, grain),
+        )
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from None
+
+
+@app.post(prefix + "/powerbi/embed")
+def powerbi(w=Depends(current)):
+    return embed(w)
 
 
 @app.post(prefix + "/imports")

@@ -12,3 +12,12 @@ Record the date, commit, your explanation, evidence, mistakes and next exercise.
 - [ ] Explain why a successful API check can coexist with a broken homepage.
 - [ ] Demonstrate the difference between signing into a service and permission to create a project.
 - [ ] Find the deployed commit and public smoke test independently.
+
+## 2026-12-16 · Analytics and Power BI
+
+Teach-back checklist, pending personal practice.
+
+- [ ] Trace one order through parse, SQL and a card.
+- [ ] Explain why slicer se security nahi milti.
+- [ ] Calculate WAPE by hand.
+- [ ] Demonstrate two-account separation and explain refresh lag.

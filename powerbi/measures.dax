@@ -1,0 +1,63 @@
+// New table. Keep this calendar independent of private fact data.
+Dates =
+ADDCOLUMNS (
+    CALENDAR ( DATE ( 2000, 1, 1 ), DATE ( 2100, 12, 31 ) ),
+    "Month start", DATE ( YEAR ( [Date] ), MONTH ( [Date] ), 1 ),
+    "Week start", [Date] - WEEKDAY ( [Date], 2 ) + 1
+)
+
+// New measures on Sales. Add each definition separately.
+Revenue = DIVIDE ( SUM ( Sales[revenue_cents] ), 100 )
+
+Orders = DISTINCTCOUNT ( Sales[order_key] )
+
+Units sold = SUM ( Sales[units] )
+
+Average order value =
+VAR N = [Orders]
+VAR Cents = SUM ( Sales[revenue_cents] )
+RETURN IF ( N > 0,
+    VAR BaseCents = QUOTIENT ( Cents, N )
+    VAR Twice = 2 * MOD ( Cents, N )
+    RETURN DIVIDE ( BaseCents + IF ( Twice > N || ( Twice = N && MOD ( BaseCents, 2 ) = 1 ), 1, 0 ), 100 )
+)
+
+Revenue growth =
+VAR FirstSale = CALCULATE ( MIN ( Sales[sale_date] ), REMOVEFILTERS () )
+VAR LastSale = CALCULATE ( MAX ( Sales[sale_date] ), REMOVEFILTERS () )
+VAR StartDay = MAX ( FirstSale, MIN ( Dates[Date] ) )
+VAR EndDay = MIN ( LastSale, MAX ( Dates[Date] ) )
+VAR SpanDays = INT ( EndDay - StartDay ) + 1
+VAR PriorSales = CALCULATE ( [Revenue],
+    FILTER ( ALL ( Dates ), Dates[Date] >= StartDay - SpanDays && Dates[Date] < StartDay )
+)
+RETURN IF ( SpanDays > 0 && StartDay - SpanDays >= FirstSale && PriorSales > 0,
+    DIVIDE ( COALESCE ( [Revenue], 0 ) - PriorSales, PriorSales )
+)
+
+Daily revenue =
+VAR FirstSale = CALCULATE ( MIN ( Sales[sale_date] ), REMOVEFILTERS () )
+VAR LastSale = CALCULATE ( MAX ( Sales[sale_date] ), REMOVEFILTERS () )
+RETURN IF ( MIN ( Dates[Date] ) <= LastSale && MAX ( Dates[Date] ) >= FirstSale,
+    COALESCE ( [Revenue], 0 )
+)
+
+// New measures on Forecasts. Error is the absolute deviation in cents.
+Actual = DIVIDE ( SUM ( Forecasts[actual_cents] ), 100 )
+
+Predicted = DIVIDE ( CALCULATE ( SUM ( Forecasts[predicted_cents] ), Forecasts[kind] = "Evaluation" ), 100 )
+
+Next day sales = DIVIDE ( CALCULATE ( SUM ( Forecasts[predicted_cents] ), Forecasts[kind] = "Next day" ), 100 )
+
+MAE = DIVIDE ( AVERAGE ( Forecasts[error_cents] ), 100 )
+
+RMSE =
+VAR MSE = AVERAGEX ( FILTER ( Forecasts, Forecasts[kind] = "Evaluation" ), Forecasts[error_cents] ^ 2 )
+RETURN IF ( NOT ISBLANK ( MSE ), SQRT ( MSE ) / 100 )
+
+WAPE = DIVIDE ( SUM ( Forecasts[error_cents] ), SUM ( Forecasts[actual_cents] ) )
+
+// New measures on Scenarios. One row per saved alternative.
+Projected revenue = DIVIDE ( SELECTEDVALUE ( Scenarios[projected_revenue_cents] ), 100 )
+
+Contribution = DIVIDE ( SELECTEDVALUE ( Scenarios[contribution_cents] ), 100 )

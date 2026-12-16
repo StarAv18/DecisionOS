@@ -25,3 +25,7 @@ On disposable PostgreSQL 16, verified 12 synthetic records, rollback, active job
 
 ## 2026-12-14 · Neon live at 178e738
 Verified the MCP branch lookup using the secure key. Paused POST requests and confirmed maintenance twice. Render verified one workspace during transfer. Immediately after copying, the Neon table contained one row, zero active tokens and the completion marker. Temporary anonymous sessions expire and can be removed on the next demo login. A scenario saved through the public API was read back and matched a direct Neon aggregate. The hosted browser passed desktop and mobile checks. The old credential was removed, Render restarted, and both health endpoints passed. The original Render database is retained separately pending its scheduled expiration. Free usage limits still apply.
+
+## 2026-12-16 · Analytics and Power BI
+
+Base 1777f79. Find the integration SHA with `git log -1 --format=%H -- powerbi/views.sql`. Goal was to reconcile sales and protect private reports. Import reduces query load at the cost of refresh lag. Local SQLite had 27 passes and one PostgreSQL skip. PostgreSQL had 28 passes. Both browser builds passed. Live Microsoft validation remains pending.

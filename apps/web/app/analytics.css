@@ -1,0 +1,348 @@
+.analytics {
+  font-variant-numeric: tabular-nums;
+}
+.analytics p {
+  font-size: 12px;
+}
+.analytics button,
+.analytics select,
+.analytics input {
+  margin: 0;
+  min-width: 0;
+}
+.analytics button {
+  font-weight: 600;
+}
+.analytics [aria-busy="true"] .biTiles {
+  opacity: 0.5;
+}
+.biTabs,
+.biSwitch,
+.biFilters,
+.biReadout,
+.biReadout span,
+.biEnds,
+.biList button > span:first-child {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.biTabs {
+  gap: 24px;
+  border-bottom: 1px solid #d9e0e7;
+  margin-bottom: 20px;
+}
+.biTabs button,
+.biSwitch button {
+  border: none;
+  background: none;
+  color: #54647b;
+}
+.biTabs button {
+  border-radius: 0;
+  padding: 12px 0 14px;
+  border-bottom: 3px solid transparent;
+  white-space: nowrap;
+}
+.biTabs button[aria-pressed="true"] {
+  border-color: #008574;
+  color: #006959;
+}
+.biTabs button:last-child {
+  margin-left: auto;
+}
+.biTabs svg {
+  color: #b87e00;
+}
+.biFilters {
+  align-items: end;
+  flex-wrap: wrap;
+  margin: 0 0 20px;
+}
+.biFilters label {
+  margin: 0;
+  color: #51627a;
+  letter-spacing: 0.7px;
+}
+.biFilters input,
+.biFilters select,
+.analytics article header select {
+  background: white;
+  display: block;
+  padding: 9px 12px;
+  border: 1px solid #dbe4ea;
+  margin-top: 6px;
+  height: 40px;
+  min-width: 142px;
+  max-width: 230px;
+  color: #1b354a;
+}
+.biFilters button {
+  height: 40px;
+}
+.biFilters label:nth-child(3) {
+  margin-right: auto;
+}
+.biBack {
+  margin-bottom: 14px !important;
+  color: #006959;
+}
+.biTiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  padding: 16px 0;
+  row-gap: 18px;
+}
+.biTiles > div {
+  border-left: 1px solid #e4ebef;
+  padding: 4px 18px;
+  overflow-wrap: anywhere;
+}
+.biTiles > div:first-child {
+  border: 0;
+}
+.biTiles strong {
+  display: block;
+  letter-spacing: -0.7px;
+  font-size: clamp(18px, 1.6vw, 26px);
+  margin-top: 8px;
+}
+.biTiles small {
+  color: #526479;
+  font-weight: 550;
+}
+.biTiles > div:first-child strong {
+  color: #007064;
+}
+.biSplit {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.analytics article header {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.analytics article header select {
+  min-width: auto;
+  margin: 0;
+  height: 35px;
+}
+.biSwitch {
+  background: #f1f5f8;
+  border-radius: 8px;
+  width: fit-content;
+  padding: 3px;
+  gap: 2px;
+  margin-top: 12px;
+}
+.biSwitch button {
+  padding: 7px 10px;
+  font-size: 12px;
+}
+.biSwitch button[aria-pressed="true"] {
+  background: #fff;
+  color: #007662;
+  box-shadow: 0 1px 4px #192d4215;
+}
+.biPlot {
+  margin-top: 18px;
+}
+.biReadout {
+  font-size: 12px;
+  flex-wrap: wrap;
+  color: #617185;
+}
+.biReadout span {
+  gap: 5px;
+}
+.biReadout b {
+  color: #273c54;
+}
+.biGraph {
+  position: relative;
+  height: 185px;
+  margin: 18px 8px 2px 70px;
+  cursor: crosshair;
+}
+.biGraph svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.biGraph span {
+  font-size: 11px;
+  color: #607389;
+  position: absolute;
+  right: calc(100% + 10px);
+  transform: translateY(-50%);
+  white-space: nowrap;
+}
+.biEnds,
+.biList button > span:first-child {
+  justify-content: space-between;
+}
+.biEnds {
+  margin-left: 70px;
+}
+.biPlot input {
+  width: calc(100% - 70px);
+  margin: 5px 0 0 70px;
+  accent-color: #007c6d;
+  padding: 0;
+  height: 8px;
+}
+.biList,
+.biTable {
+  overflow: auto;
+  max-height: 315px;
+}
+.biList button {
+  width: 100%;
+  padding: 11px 4px;
+  border: none;
+  display: block;
+  text-align: left;
+  font-weight: 500;
+}
+.biBar {
+  display: block;
+  height: 6px;
+  margin-top: 8px;
+  background: #eff3f7;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.biBar span {
+  display: block;
+  height: 100%;
+  background: #33a798;
+  border-radius: 10px;
+}
+.biTable {
+  margin-top: 12px;
+}
+.biTable table {
+  width: 100%;
+  min-width: 490px;
+  border-collapse: collapse;
+  text-align: right;
+  font-size: 13px;
+}
+.biTable th,
+.biTable td {
+  padding: 13px 10px;
+  border-bottom: 1px solid var(--border);
+}
+.biTable th {
+  background: #f5f8fb;
+  position: sticky;
+  top: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #526479;
+}
+.biTable td:first-child,
+.biTable th:first-child {
+  text-align: left;
+}
+.biTable button {
+  padding: 0;
+  border: 0;
+  color: #006f60;
+  text-align: left;
+}
+.biTable .biBar {
+  max-width: 200px;
+  height: 4px;
+}
+.biMessage {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  padding: 56px 20px;
+  gap: 12px;
+}
+.biMessage p {
+  max-width: 420px;
+  margin: 0;
+}
+.biMessage svg {
+  color: #bd8700;
+}
+.biFrame {
+  height: clamp(520px, 74vh, 1000px);
+}
+.biFrame iframe {
+  border: 0;
+  width: 100%;
+  height: 100%;
+}
+@media (max-width: 1080px) {
+  .biSplit {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .biFilters label:nth-child(3) {
+    margin: 0;
+  }
+  .biTiles {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+@media (max-width: 650px) {
+  .biFilters {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .biFilters label {
+    min-width: 0;
+  }
+  .biFilters label:nth-child(3) {
+    grid-column: span 2;
+  }
+  .biFilters input,
+  .biFilters select,
+  .biFilters button {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    justify-content: center;
+  }
+  .biTabs {
+    gap: 12px;
+    justify-content: space-between;
+  }
+  .biTabs button {
+    font-size: 12px;
+    gap: 4px;
+    white-space: normal;
+  }
+  .biTabs button:last-child {
+    margin: 0;
+  }
+  .biTabs svg {
+    display: none;
+  }
+  .biTiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .biTiles > div {
+    padding: 0 12px;
+  }
+  .biTiles > div:nth-child(odd) {
+    border: 0;
+  }
+  .biGraph {
+    height: 145px;
+  }
+  .biFrame {
+    height: 80vh;
+  }
+  .analytics .reportPanel {
+    padding: 6px;
+  }
+}

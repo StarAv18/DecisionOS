@@ -12,3 +12,7 @@ The first Render release returned 200 on /health/ready but 404 on /. API readine
 - The first startup aborted before any target table appeared. No raw database exceptions were logged. The successful retry used the certifi trust bundle with verify-full. The first release suppressed the driver details, so the precise original failure is unconfirmed.
 - A cloud Chromium run reported an untrusted certificate even though curl verified the service. Used a disposable browser home with the environment's system-trusted proxy roots. Do not turn off TLS verification.
 - Teach-back. Why might a health check keep a database awake? Har probe agar SQL chalaye, toh DB ko idle time nahi milta. Use a liveness probe for the process, then check SQL readiness separately during release verification.
+
+## 2026-12-16 · Analytics and Power BI
+
+Browser test could not select Category by its exact label because option text was included. Add aria-label and rerun node apps/web/smoke.mjs. If an import leaves Power BI blank, compare the refreshed scope_key with the current version and test View as. Keep the role active while debugging.

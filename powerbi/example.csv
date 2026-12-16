@@ -1,0 +1,7 @@
+order_id,customer_id,ordered_at,currency,status,product_id,quantity,unit_price_minor,discount_minor,category
+A1,C1,2026-11-01T12:00:00Z,USD,completed,Cap,2,1000,100,Apparel
+A1,C1,2026-11-01T12:00:00Z,USD,completed,Mug,1,600,0,Kitchen
+A2,C2,2026-11-02T09:00:00Z,USD,completed,Mug,3,600,100,Kitchen
+A3,C3,2026-11-02T11:00:00Z,USD,refunded,Cap,1,1000,0,Apparel
+A4,C2,2026-11-03T09:00:00Z,USD,completed,Hat,1,1500,0,Apparel
+A5,C3,2026-11-04T09:00:00Z,USD,completed,Mug,2,600,0,Kitchen

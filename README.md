@@ -11,6 +11,14 @@ E-commerce analytics with a private dashboard, CSV validation, next-day sales es
 ## Run locally
 Use Node 24, Python 3.12 and uv. Run `bash install.sh` and then `bash run.sh`. Open [the local dashboard](http://localhost:3000). The initial tab starts a temporary synthetic session. Go to Settings to sign out and create a private workspace. Sessions last 24 hours. One login per account. FastAPI listens on 8100, with OpenAPI at /docs and health at /health/ready. Next proxies /api. The default database is a local SQLite file. To use PostgreSQL, set POSTGRES_PASSWORD, bring up docker compose up -d and supply the corresponding DATABASE_URL before starting. Never commit credentials.
 
+## Analytics and private Power BI
+
+[Open Analytics](https://decisionos-api-32lj.onrender.com/analytics/) for sales, product drill-down and forecast quality. FastAPI serves session-specific metrics at GET /api/v1/analytics. Use date, category and product filters or switch between daily, weekly and monthly totals. Forecasts remain workspace-wide. Rerun old forecasts to populate the rolling evaluation chart.
+
+Try the [synthetic CSV](powerbi/example.csv) in a temporary demo. The optional category column requires a nonempty consistent label per completed product. Older files show Uncategorized. Select All dates for $69.00 across four orders. For forecasting, restore the built-in synthetic demo or use at least 56 days.
+
+The optional Power BI tab uses a separate private Microsoft report. Follow the [Desktop, database and deployment guide](powerbi/README.md) for SQL views, Power Query, DAX, theme, row-level security and publishing. After publishing, configure POWERBI_TENANT_ID, POWERBI_CLIENT_ID, POWERBI_CLIENT_SECRET, POWERBI_WORKSPACE_ID, POWERBI_REPORT_ID and POWERBI_DATASET_ID on FastAPI only. Restart the API and verify two-account isolation. Without these settings the app's own analytics remain available.
+
 ## Validate
 Run `.venv/bin/python -m pytest -q`. Set TEST_DATABASE_URL only for an empty disposable PostgreSQL database. With local services running, run `node apps/web/smoke.mjs` using Chromium (set CHROME for another path). This creates disposable local accounts. For the public demo, the Public dashboard verification workflow uses a fresh synthetic session, replaces only its own data and signs out. It skips account creation. For frontend development use npm run dev in apps/web while the API is running.
 

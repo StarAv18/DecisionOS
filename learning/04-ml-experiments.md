@@ -15,3 +15,7 @@ The median resists single unusual weekdays. It projected $3,556. WAPE fell 5.35 
 Churn uses 60 days of recency, frequency and spend to predict no purchase in the next 60. Training cutoff March 1, validation cutoff April 30. Positive share 19.02%. Logistic AP 0.2054, ROC AUC 0.5123, Brier 0.1588, precision@50 0.20. Forest AP 0.1875, ROC AUC 0.4813, Brier 0.1626, precision@50 0.16. Both F1 scores were zero. Require AP above prevalence, ROC AUC at least 0.60 and positive F1. Both withheld. Random buyer sampling gives little persistent behavioral signal. Seek real consented longitudinal labels before further tuning.
 
 Rolling median absolute deviation flagged June 5 and missed June 20. One of two injected events detected. Too small a sample for a reliability claim.
+
+## 2026-12-16 · Analytics and Power BI
+
+analytics_core.forecast saves the 14 predictions after validation. Compare sum of absolute errors divided by sum of actuals with the stored score. The synthetic demo retained 16.57% WAPE. This feature exposes errors and leaves model selection unchanged. Future sales performance is unknown.

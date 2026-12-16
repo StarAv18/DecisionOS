@@ -10,3 +10,8 @@ __pycache__/
 next-env.d.ts
 docs/DecisionOS_Codex_Engineering_Playbook.pdf
 apps/web/out/
+# Local Power BI state and data-bearing exports
+.pbi/
+*.pbix
+*.abf
+*.pfx

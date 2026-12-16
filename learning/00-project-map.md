@@ -9,3 +9,7 @@
 7. P6 Deployment configuration prepared. Hosting unverified.
 
 Code written with assistant support. Personal mastery remains unassessed. Use the questions and exercises before claiming independent understanding.
+
+## 2026-12-16 · Analytics and Power BI
+
+Analytics.tsx → GET /api/v1/analytics → bi_analytics.analyze. PowerReport.tsx → POST /api/v1/powerbi/embed → bi_embed.embed. Desktop imports the three decision_bi views independently.
