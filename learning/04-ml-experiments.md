@@ -19,3 +19,7 @@ Rolling median absolute deviation flagged June 5 and missed June 20. One of two 
 ## 2026-12-16 · Analytics and Power BI
 
 analytics_core.forecast saves the 14 predictions after validation. Compare sum of absolute errors divided by sum of actuals with the stored score. The synthetic demo retained 16.57% WAPE. This feature exposes errors and leaves model selection unchanged. Future sales performance is unknown.
+
+## 2026-12-16 · Retention and on-device analyst
+
+Compare churn(sample(repeat_buyers=False)) with churn(sample()). The original random identities still fail. The new simulation uses an independent seeded buyer draw with 55% of orders going to 220 regular shoppers and the remainder to 3,000 occasional shoppers. Last 30 days now include 765 buyers. Sales and the forecast WAPE are unchanged. Select the simpler model within one standard error of the best training AP. Logistic evaluation on 1,054 buyers produced AP 0.6418, ROC AUC 0.6922 and precision@50 0.66 vs prevalence 0.5294. The synthetic CSV gave precision@50 0.52 vs 0.3776. These are development checks on synthetic cohorts. Validate on fresh consented orders before operational use.

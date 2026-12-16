@@ -6,7 +6,7 @@ from decimal import Decimal
 FIELDS = "order_id customer_id ordered_at currency status product_id quantity unit_price_minor discount_minor".split()
 
 
-def sample():
+def sample(*, repeat_buyers=True):
     r = random.Random(42)
     rows = []
     for i in range(180):
@@ -27,6 +27,15 @@ def sample():
             )[0]
             q = r.choice([1, 1, 1, 2])
             rows.append([d, str(len(rows)), str(r.randrange(1, 1600)), p, q, v * q])
+    # Keep sales and the original independent-buyer control identical.
+    # Sample each customer before any future orders exist.
+    if repeat_buyers:
+        buyers = random.Random(2026)
+        for row in rows:
+            regular = buyers.random() < 0.55
+            row[2] = str(
+                buyers.randrange(1, 221) if regular else buyers.randrange(221, 3221)
+            )
     return rows
 
 
@@ -218,6 +227,8 @@ def churn(rows):
         brier_score_loss,
     )
 
+    from sklearn.model_selection import StratifiedKFold, cross_val_score
+
     end = date.fromisoformat(rows[-1][0])
     if (end - date.fromisoformat(rows[0][0])).days < 179:
         return None
@@ -252,6 +263,18 @@ def churn(rows):
             n_estimators=50, min_samples_leaf=15, random_state=42
         ),
     }
+    # Select on the older cohort alone. Keep the next 60-day outcome unseen.
+    folds = StratifiedKFold(3, shuffle=True, random_state=42)
+    selection = {
+        name: cross_val_score(model, x, y, cv=folds, scoring="average_precision")
+        for name, model in models.items()
+    }
+    # Prefer the simpler model within one standard error of the leading mean.
+    leader = max(selection.values(), key=lambda v: v.mean())
+    threshold = leader.mean() - leader.std(ddof=1) / math.sqrt(len(leader))
+    best = next(
+        name for name, values in selection.items() if values.mean() >= threshold
+    )
     scores = {}
     for name, m in models.items():
         prob = m.fit(x, y).predict_proba(test)[:, 1]
@@ -267,19 +290,28 @@ def churn(rows):
             ).items()
         }
     base = sum(labels) / len(labels)
-    best = max(scores, key=lambda k: scores[k]["AP"])
     ranked = []
     if (
         scores[best]["AP"] > base
         and scores[best]["ROC"] >= 0.60
         and scores[best]["F1"] > 0
+        and scores[best]["P50"] > base
     ):
         rates = models[best].fit(x + test, y + labels).predict_proba(live)[:, 1]
         ranked = [
             [ids[i], round(float(rates[i]) * 100, 1), live[i][0]]
             for i in rates.argsort()[::-1][:50]
         ]
-    return dict(scores=scores, base=round(base, 4), ranked=ranked, best=best)
+    return dict(
+        scores=scores,
+        base=round(base, 4),
+        ranked=ranked,
+        best=best,
+        eligible=len(ids),
+        evaluated=len(labels),
+        as_of=end.isoformat(),
+        selection={k: round(float(v.mean()), 4) for k, v in selection.items()},
+    )
 
 
 def simulate(rows, s):

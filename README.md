@@ -28,7 +28,17 @@ Run `.venv/bin/python -m pytest -q`. Set TEST_DATABASE_URL only for an empty dis
 Download the template in Data sources. USD cents only. Use one item per order/product pair and consistent buyer, status and offset-aware timestamp per order. Completed lines count quantity × price less line discount. Refunded and cancelled orders contribute zero. Partial refunds unsupported. Up to 10,000 items, 2 MB, 731 calendar days. Days without completed orders inside the observed span count as zero. Windows end at the last completed order. Back up before an import, which replaces the active dataset, scenarios and model results.
 
 ## Model evidence
-On the seeded synthetic evaluation window, the median of the last three matching weekdays reduced WAPE from 21.92% to 16.57% versus weekly persistence. Model selection uses the prior fortnight. These dates were also examined during earlier development. Real-world performance is unknown. Both churn models failed the gate. See [experiment notes](learning/04-ml-experiments.md).
+On the seeded synthetic evaluation window, the median of the last three matching weekdays reduced WAPE from 21.92% to 16.57% versus weekly persistence. Model selection uses the prior fortnight. These dates were also examined during earlier development. Real-world performance is unknown. The original random-buyer control still fails the inactivity gate. The repeat-buyer simulation is described below. See [experiment notes](learning/04-ml-experiments.md).
+
+## Retention and analyst
+
+Start a new synthetic session or import orders. Run Forecasts and open Customers. A score ranks buyers active in the last 60 days by risk of no completed purchase in the next 60 days. It is uncalibrated and cannot establish permanent churn. The model needs at least 180 days of history with 20 returning and 20 inactive examples in each historical cohort. Training uses recency, order frequency and spend. Three-fold training cross-validation selects a model before the later evaluation period. Predictions are withheld unless average precision and precision at 50 beat the inactive share, ROC AUC reaches 0.60 and F1 is positive.
+
+The new synthetic demo randomly allocates orders to regular and occasional buyer pools. It preserves order amounts and dates. On this simulation, 33 of the 50 highest-ranked buyers were inactive in the evaluation window, compared with 52.94% overall. The earlier random-buyer demo remains available in tests via `sample(repeat_buyers=False)`. This experiment does not show improved real-world accuracy. Existing sessions keep their data and saved results. Rerun Forecasts to refresh an imported dataset.
+
+In Analyst, type “How did sales change in the last 7 days?”, “top products by units”, “repeat buyers” or “what is the next day forecast?”. Verified metrics use read-only calculations on the signed-in workspace and include their source and dates. This mode recognizes supported phrases and uses the dashboard period or an explicit day count.
+
+For open-ended reasoning choose **Enable local AI**. wllama runs Qwen2.5 0.5B Instruct on the user's device via a dedicated web worker. It downloads model assets from Hugging Face on demand, requires HTTPS or localhost, WebAssembly, browser file storage, a 491 MB first download and enough free memory to hold the model. No inference API key is needed. The model receives the typed prompt and a small summary of the current view locally. It has no database access, tools or customer identifiers. It answers one question at a time and can make mistakes. Verify numbers against the dashboard. Return to metrics, leave the page or change periods to end the session. Cached model files may remain in browser storage.
 
 ## Deployment
 
@@ -39,4 +49,4 @@ The live demo uses one Render service for the static Next.js dashboard, FastAPI 
 3. Stop writes before rollback. Restore a matching backup into a separate database, redeploy the corresponding API version and revert the frontend deployment. Validate before switching traffic. Database bootstrap creates missing tables only. Future schema changes need explicit migrations.
 
 ## Limits
-This is a prototype. The analyst supports three deterministic lookups. There is no connected LLM, managed identity, team access, account recovery, billing, blob archive, calibrated prediction interval or production monitoring. Throttling is process-wide, and worker availability depends on the web process. Complete security, privacy, capacity and retention reviews before accepting real customer data. See [learning notes](learning/00-project-map.md).
+This is a prototype. There is no managed identity, team access, account recovery, billing, blob archive, calibrated prediction interval or production monitoring. Throttling is process-wide, and worker availability depends on the web process. Complete security, privacy, capacity and retention reviews before accepting real customer data. See [learning notes](learning/00-project-map.md).

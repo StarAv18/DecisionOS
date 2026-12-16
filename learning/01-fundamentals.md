@@ -12,3 +12,7 @@
 ## 2026-12-16 · Analytics and Power BI
 
 Ek order mein do products ho sakte hain. Revenue dono lines ka sum hai, par order sirf ek hai. Row-level security means the model checks which rows the current identity can see.
+
+## 2026-12-16 · Retention and on-device analyst
+
+Churn proxy ka matlab agle 60 din koi completed order nahi. Top 50 mein 33 inactive hue, so precision is 66%. Yeh individual probability nahi hai.

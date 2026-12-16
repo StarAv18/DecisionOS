@@ -9,3 +9,7 @@
 ## 2026-12-16 · Analytics and Power BI
 
 analytics_core.parse keeps cents at row[5] when category is appended. bi_analytics.analyze uses `orders.add(order)` to avoid double counting. The embed identity comes from Space.id and Space.version. A fresh upload changes the key so a stale import cannot match new tokens.
+
+## 2026-12-16 · Retention and on-device analyst
+
+Follow analytics_core.churn from cohort(120) through cross_val_score, cohort(60) evaluation and cohort(0) scoring. Read analyst.query for the selected window. The UI uses a separate worker for open questions. Its stop function terminates the worker on exit.

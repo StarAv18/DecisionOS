@@ -21,3 +21,12 @@ Teach-back checklist, pending personal practice.
 - [ ] Explain why slicer se security nahi milti.
 - [ ] Calculate WAPE by hand.
 - [ ] Demonstrate two-account separation and explain refresh lag.
+
+## 2026-12-16 · Retention and on-device analyst
+
+Pending practice.
+
+- [ ] Explain why synthetic lift does not prove generalization.
+- [ ] Trace one buyer through the three cutoffs.
+- [ ] Explain why a language model never writes SQL here.
+- [ ] Reconcile a verified answer by hand.

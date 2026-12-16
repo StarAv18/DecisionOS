@@ -16,3 +16,7 @@ The first Render release returned 200 on /health/ready but 404 on /. API readine
 ## 2026-12-16 · Analytics and Power BI
 
 Browser test could not select Category by its exact label because option text was included. Add aria-label and rerun node apps/web/smoke.mjs. If an import leaves Power BI blank, compare the refreshed scope_key with the current version and test View as. Keep the role active while debugging.
+
+## 2026-12-16 · Retention and on-device analyst
+
+If rankings are empty, compare AP, top-50 precision and prevalence before investigating the UI. With sparse cohorts check label counts. If AI fails to load, check browser file storage and memory, then use verified metrics. Browser automation matched the Next.js route alert too, so the fallback test now looks for the storage message. Software WebGPU timed out during generation, which motivated the CPU-based WebAssembly implementation.

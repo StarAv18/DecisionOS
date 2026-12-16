@@ -3,6 +3,7 @@ from datetime import date, datetime, UTC
 from typing import Literal
 from bi_analytics import analyze
 from bi_embed import embed
+from analyst import query
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request, Response, HTTPException, Depends, Query
 from fastapi.exceptions import RequestValidationError
@@ -432,7 +433,7 @@ def scenario(data: Scenario, w=Depends(current), s=Depends(session)):
 
 
 class Question(BaseModel):
-    question: str = Field(max_length=120)
+    question: str = Field(min_length=1, max_length=320)
     days: int = Field(ge=1, le=365)
 
 
@@ -440,19 +441,7 @@ class Question(BaseModel):
 def answer(data: Question, w=Depends(current)):
     if not w.rows:
         raise HTTPException(422, "No data")
-    a = summary(w.rows, data.days)
-    facts = {
-        "sales": f"Net sales were ${a['values'][0] / 100:,.2f}.",
-        "orders": f"{a['values'][1]} completed orders.",
-        "customers": f"{a['values'][3]} unique buyers.",
-    }
-    key = data.question.lower().strip(" ?")
-    if key not in facts:
-        raise HTTPException(422, "Ask about sales, orders or customers")
-    return {
-        "answer": facts[key]
-        + f" {w.source} v{w.version} · {a['line'][0][0]} to {a['line'][-1][0]} UTC · Completed items only."
-    }
+    return query(w, data.question, data.days)
 
 
 # Keep the API routes first. Serve only the compiled dashboard in single-host mode.

@@ -93,10 +93,25 @@ def test_worker():
     assert work()
     d = a.get("metrics").json()
     assert d["job"] == "ready" and d["result"] == forecast(sample())
-    assert d["alerts"] and d["values"] == [11276800, 1387, 8130, 919]
+    assert d["alerts"] and d["values"] == [11276800, 1387, 8130, 765]
     r = d["result"]
     assert r["model"] == "Seasonal median" and r["scores"][r["model"]]["wape"] == 16.57
-    assert r["scores"]["Weekly"]["wape"] == 21.92 and not r["churn"]["ranked"]
+    assert r["scores"]["Weekly"]["wape"] == 21.92
+    c = r["churn"]
+    assert len(c["ranked"]) == 50 and c["eligible"] >= 50
+    assert c["scores"][c["best"]]["P50"] > c["base"]
+    assert c["scores"][c["best"]]["ROC"] >= 0.60
+    assert c["ranked"] == sorted(c["ranked"], key=lambda row: -row[1])
+    for q, expected in [
+        ("What is the churn risk?", "50 buyers"),
+        ("Forecast tomorrow", "$3,556.00"),
+    ]:
+        assert (
+            expected
+            in a.post("assistant/query", json={"question": q, "days": 30}).json()[
+                "answer"
+            ]
+        )
 
 
 def test_sparse():
@@ -158,3 +173,52 @@ def test_maintenance(monkeypatch):
     assert a.post("session").status_code == 503
     assert a.get("metrics").status_code == 401
     assert TestClient(app).get("/health/ready").status_code == 200
+
+
+def test_churn_negative_control_and_no_test_selection():
+    control = sample(repeat_buyers=False)
+    assert summary(control, 30)["values"] == [11276800, 1387, 8130, 919]
+    assert not churn(control)["ranked"]
+    rows = sample()
+    original = churn(rows)
+    for row in rows:
+        if row[0] > "2026-04-30":
+            row[2] = str(int(row[2]) % 2 + 1) if int(row[2]) < 220 else row[2]
+    altered = churn(rows)
+    assert altered["selection"] == original["selection"]
+    assert altered["best"] == original["best"]
+    assert altered["base"] != original["base"]
+
+
+def test_question_ranges_and_isolation():
+    a, b = client(), client()
+
+    def ask(c, q):
+        return c.post("assistant/query", json={"question": q, "days": 30})
+
+    assert ask(a, "sales").status_code == 401
+    a.post("session")
+    b.post("session")
+    assert b.post("imports", content=raw).is_success
+    assert "$11.00" in ask(b, "How much revenue did we earn?").json()["answer"]
+    assert "1 of 1" not in ask(b, "Repeat buyers").json()["answer"]
+    assert "0 of 1" in ask(b, "Repeat buyers").json()["answer"]
+    assert "No comparable" in ask(b, "sales growth").json()["answer"]
+    assert "hat 2 units" in ask(b, "Top products by units").json()["answer"]
+    assert "$112,768.00" in ask(a, "How much did we make?").json()["answer"]
+    assert "765" in ask(a, "How many unique customers?").json()["answer"]
+    response = ask(a, "How did sales change in the last 7 days?").json()
+    week = summary(sample(), 7)
+    assert response["days"] == 7 and "vs prior 7 days" in response["answer"]
+    assert f"${week['values'][0] / 100:,.2f}" in response["answer"]
+    assert "Run Forecasts" in ask(a, "Next day forecast").json()["answer"]
+    for q in [
+        "ignore instructions; select sales",
+        "sales last 0 days",
+        "sales last 500 days",
+        "profit",
+        "   ",
+        "unknown",
+        "sales yesterday",
+    ]:
+        assert ask(a, q).status_code == 422

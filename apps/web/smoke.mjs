@@ -94,6 +94,30 @@ try {
   await click("Analyst");
   await click("Sales");
   await p.getByText(/Net sales were/).waitFor();
+  await p
+    .getByLabel("Ask a question")
+    .fill("How did sales change in the last 7 days?");
+  await click("Ask");
+  await p.getByText(/vs prior 7 days/).waitFor();
+  await click("Churn risk");
+  await p.getByText(/50 buyers on the 60-day/).waitFor();
+  if (!hosted) {
+    await p.evaluate(() =>
+      Object.defineProperty(navigator, "storage", {
+        value: undefined,
+        configurable: true,
+      }),
+    );
+    await p.route("**/*", (route) =>
+      route.request().url().startsWith("https://")
+        ? route.abort()
+        : route.continue(),
+    );
+    await click("Enable local AI");
+    await p.getByText(/Local AI needs a secure browser/).waitFor();
+    await click("Sales");
+    await p.getByText(/Net sales were/).waitFor();
+  }
   await click("Reports");
   await Promise.all([
     p.waitForEvent("download"),
@@ -107,7 +131,11 @@ try {
   );
   await click("Menu");
   await click("Customers");
-  await p.getByText(/Model withheld/).waitFor();
+  await p.getByText(/Inactivity watchlist · 50 buyers/).waitFor();
+  assert.equal(await p.locator(".riskrow").count(), 51);
+  assert(
+    await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+  );
   await p.setViewportSize({ width: 1400, height: 960 });
   await click("Data sources");
   await p.locator("input[type=file]").setInputFiles({

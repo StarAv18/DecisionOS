@@ -43,3 +43,9 @@ Concept questions. Why use a project? Why exclude the cache? When does a snapsho
 Implementation questions. Where is byPath? How does Binary.Decompress restore rows? Which field identifies an order? What does WorkspaceReader filter? How does the test detect overlapping rectangles?
 
 Practice and teach-back, pending personal verification. Open the project, refresh and explain how a slicer changes Revenue. Reproduce $59,446.67 for the last 30 observed days. Explain how Desktop author access differs from the embedded user role.
+
+## 2026-12-16 · Retention and on-device analyst
+
+Base b5d5bc4. Locate this phase with git log -1 --format=%H -- analyst.py. Goal was useful rankings without lowering the gate and an analyst without paid inference. Local CPU inference saves server resources but depends on the device. SQLite had 31 passes plus the PostgreSQL-only skip. PostgreSQL passed 32 tests.
+
+Browser verification. With WebGPU unavailable, Chromium loaded the CPU model and generated $81.30 for a request for average order value. This matched the 30-day dashboard. One correct response does not establish general answer quality.

@@ -25,3 +25,9 @@ Exercise. In a disposable local copy, build the static site and serve it on a se
 Concepts to explain in English. Why count distinct orders? Why store cents? Why exclude incomplete comparisons? How does RLS differ from filtering a chart? Why can WAPE exceed 100%?
 
 Implementation questions. Where is category validated? Which days supply evaluation predictions? How does analyze bucket Mondays? Which field binds the report to its dataset? What happens when renewal fails?
+
+## 2026-12-16 · Retention and on-device analyst
+
+Concept questions. What is inactivity? Why can random buyer IDs defeat prediction? Why separate model selection and evaluation? What does precision at 50 measure? Why verify generated answers?
+
+Implementation questions. Which dates define labels? Where is the model selected? What checks suppress a ranking? How is the workspace chosen? When does the worker terminate?

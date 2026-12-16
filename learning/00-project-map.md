@@ -13,3 +13,7 @@ Code written with assistant support. Personal mastery remains unassessed. Use th
 ## 2026-12-16 · Analytics and Power BI
 
 Analytics.tsx → GET /api/v1/analytics → bi_analytics.analyze. PowerReport.tsx → POST /api/v1/powerbi/embed → bi_embed.embed. Desktop imports the three decision_bi views independently.
+
+## 2026-12-16 · Retention and on-device analyst
+
+Customers reads the forecast worker’s saved churn result. Analyst.tsx sends metric questions to analyst.query through FastAPI. The optional wllama runtime runs Qwen locally in a browser worker.

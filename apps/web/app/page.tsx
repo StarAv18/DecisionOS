@@ -1,4 +1,5 @@
 "use client";
+import Analyst from "./Analyst";
 import Analytics from "./Analytics";
 import { useEffect, useState, useRef } from "react";
 import {
@@ -273,8 +274,7 @@ export default function Home() {
     [open, O] = useState(false),
     [signup, S] = useState(false),
     [file, F] = useState<File>(),
-    [preview, V] = useState<any>(),
-    [answer, A] = useState("");
+    [preview, V] = useState<any>();
   const id = useRef(0),
     initial = useRef(false);
   useEffect(() => {
@@ -300,7 +300,7 @@ export default function Home() {
     P(i);
     O(false);
     E("");
-    A("");
+
     V(null);
     F(undefined);
   }
@@ -521,7 +521,6 @@ export default function Home() {
                     value={days}
                     onChange={(e) => {
                       D(+e.target.value);
-                      A("");
                     }}
                   >
                     {[7, 30, 90].map((n) => (
@@ -791,39 +790,86 @@ export default function Home() {
               )}
             </article>
           ) : page === 3 ? (
-            <article>
-              <h3>Customer inactivity</h3>
-              {churn ? (
-                <>
-                  <p>60-day inactivity · Base rate {churn.base}</p>
-                  {Object.entries(churn.scores).map(([k, v]: any) => (
-                    <p key={k}>
-                      {k} ·{" "}
-                      {Object.entries(v)
-                        .map(([key, val]) => key + " " + val)
-                        .join(" · ")}
-                    </p>
-                  ))}
-                  {churn.ranked.length ? (
-                    churn.ranked.map(([id, risk, age]: any) => (
-                      <p key={id}>
-                        {id} · {risk}% estimated risk · {age} days inactive
-                      </p>
-                    ))
-                  ) : (
-                    <p>Model withheld · Insufficient predictive performance</p>
-                  )}
-                </>
-              ) : (
+            <article className="insights">
+              <header>
+                <h3>Customer inactivity</h3>
+                <span className="insightBadge">60-day outlook</span>
+              </header>
+              {d.source === "Synthetic demo" && (
                 <p>
-                  Run a forecast to evaluate churn. Requires 180 days and enough
-                  labels.
+                  Synthetic buyers · New demos simulate regular and occasional
+                  shoppers. Results describe this sample only.
                 </p>
               )}
-              <p>
-                50 least recent buyers · Last completed purchase · 60-day
-                heuristic
-              </p>
+              {churn ? (
+                <>
+                  {churn.ranked.length ? (
+                    <>
+                      <div className="answerBox">
+                        <strong>
+                          Inactivity watchlist · {churn.ranked.length} buyers
+                        </strong>
+                        <p>
+                          In the historical evaluation,{" "}
+                          {(100 * churn.scores[churn.best].P50).toFixed(1)}% of
+                          the top 50 did not return within 60 days, compared
+                          with {(100 * churn.base).toFixed(1)}% overall.
+                        </p>
+                      </div>
+                      <p>
+                        Ranked by {churn.best} model score among buyers active
+                        in the last 60 days. Scores are relative signals, not
+                        calibrated probabilities.
+                      </p>
+                      <div className="riskrow">
+                        <strong>Buyer</strong>
+                        <strong>Score / 100</strong>
+                        <span>Days since order</span>
+                      </div>
+                      {churn.ranked.map(([id, risk, age]: any) => (
+                        <div key={id} className="riskrow">
+                          <span>{id}</span>
+                          <b>{risk}</b>
+                          <span>{age}</span>
+                        </div>
+                      ))}
+                    </>
+                  ) : (
+                    <p>
+                      Model withheld · The ranking did not reliably identify
+                      inactive buyers. Use purchase dates below.
+                    </p>
+                  )}
+                  <details>
+                    <summary>Model evaluation · {churn.best}</summary>
+                    <p>
+                      Historical inactivity rate {(100 * churn.base).toFixed(2)}
+                      %{" "}
+                      {churn.evaluated
+                        ? " · " + churn.evaluated + " buyers"
+                        : ""}
+                    </p>
+                    {Object.entries(churn.scores).map(([k, v]: any) => (
+                      <p key={k}>
+                        {k} ·{" "}
+                        {Object.entries(v)
+                          .map(([key, val]) => key + " " + val)
+                          .join(" · ")}
+                      </p>
+                    ))}
+                  </details>
+                </>
+              ) : (
+                <>
+                  <p>
+                    {result
+                      ? "Insufficient history or examples. Need 180 days and at least 20 returning and 20 inactive buyers in each historical cohort."
+                      : "Run a forecast to evaluate buyer inactivity."}
+                  </p>
+                  <button onClick={() => go(2)}>Open forecasts</button>
+                </>
+              )}
+              <p>Least recent buyers · Last completed purchase · 60-day rule</p>
               {d.customers.map(([id, t]: string[]) => (
                 <div className="row record" key={id}>
                   <span>{id}</span>
@@ -837,26 +883,11 @@ export default function Home() {
           ) : page === 4 ? (
             alertList
           ) : page === 5 ? (
-            <article>
-              <h3>Ask your data</h3>
-              <p>Local metric lookup · No external AI connected</p>
-              {["Sales", "Orders", "Customers"].map((question) => (
-                <button
-                  key={question}
-                  onClick={() =>
-                    run(async () =>
-                      A(
-                        (await api("assistant/query", { question, days }))
-                          .answer,
-                      ),
-                    )
-                  }
-                >
-                  {question}
-                </button>
-              ))}
-              <h3>{answer}</h3>
-            </article>
+            <Analyst
+              key={d.version + "-" + days + "-" + d.job}
+              ask={(question) => api("assistant/query", { question, days })}
+              facts={`UTC ${line[0][0]} to ${line.at(-1)![0]} · Net sales ${money(d.values[0])} · Orders ${d.values[1]} · Average order ${money(d.values[2])} · Buyers ${d.values[3]}. ${result ? "Next-day forecast " + money(result.next) + "." : ""} ${churn?.ranked.length ? "Inactivity watchlist size " + churn.ranked.length + "." : ""}`}
+            />
           ) : page === 6 ? (
             <article>
               <h3>Price sensitivity</h3>
