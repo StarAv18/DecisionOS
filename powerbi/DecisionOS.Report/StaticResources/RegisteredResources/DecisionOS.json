@@ -1,0 +1,10 @@
+{
+  "name": "DecisionOS",
+  "dataColors": ["#008574", "#5965CE", "#C47813", "#AD4777", "#256EA5", "#426275"],
+  "background": "#FFFFFF",
+  "foreground": "#10273D",
+  "tableAccent": "#008574",
+  "good": "#008574",
+  "neutral": "#C47813",
+  "bad": "#B33745"
+}

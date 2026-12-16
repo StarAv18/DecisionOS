@@ -1,6 +1,23 @@
-# Build the private DecisionOS report
+# DecisionOS for Power BI Desktop
 
-The Analytics page works directly with FastAPI. The optional Power BI tab requires a report built in Power BI Desktop on Windows and published to a private workspace. This folder contains source recipes. No PBIX or PBIP has been generated. Treat every import, preview cache and report file as private.
+## Open the synthetic report
+
+1. Download the [repository ZIP](https://github.com/StarAv18/DecisionOS/archive/refs/heads/main.zip) and extract it to a short local path on Windows. Keep DecisionOS.pbip, DecisionOS.Report and DecisionOS.SemanticModel together in the powerbi folder.
+2. Open **DecisionOS.pbip** in a current Power BI Desktop. If needed, enable the Power BI Project and enhanced report format (PBIR) options under File → Options and settings → Options → Preview features and restart Desktop.
+3. Select **Home → Refresh**. Git excludes the local model cache. All three Power Query sources read compressed synthetic rows included in model.bim. This copy needs no database credentials. Use File → Save As to create a local PBIX if desired.
+4. Explore Sales overview, Product analytics, Business performance and Forecast quality. Date, category and product slicers are page-specific. Drill down from category to product on Business performance. Pricing alternatives and forecast metrics cover the complete dataset.
+
+This project is a draft until opened and refreshed in Windows Desktop. Local checks used Microsoft report schemas and Tabular Object Model deserialization. The test suite decodes the sample rows and checks visual bindings, layout and forecast parity. These checks cannot verify live DAX evaluation, rendering or Service permissions.
+
+### Reference values
+
+The synthetic orders run from May 6 to December 1, 2026. The 6,485 input lines produced 6,078 completed items. Clear slicers for $356,452.24 revenue, 5,234 distinct orders and 7,604 units. Select November 2 through December 1 for $59,446.67. Growth stays blank until there is a complete preceding period. The seasonal median model has 27.15% WAPE over 14 evaluation days and a December 2 prediction of $1,823.76. Scenario assumptions include $12 per unit, $500 marketing and elasticity of −1.3. These are illustrative alternatives.
+
+For local role testing, use View as → WorkspaceReader with Other user set to `demo-1`. A different identity should have no fact rows. The public project contains only synthetic data. Keep private versions outside this repository.
+
+## Optional private report
+
+The website's Analytics page works independently. Microsoft embedding requires a private report and a configured Power BI Service workspace. In a separate copy, replace the three synthetic queries with the corresponding .pq sources below, extend Dates using measures.dax, update the synthetic page headings, footers and date limits, and repeat the isolation checks. The four pages, measures, relationships, theme and role already exist in the project. The instructions below also support rebuilding from scratch. Never upload a private model cache to GitHub.
 
 ## Prepare PostgreSQL
 

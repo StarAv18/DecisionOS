@@ -13,6 +13,8 @@ Use Node 24, Python 3.12 and uv. Run `bash install.sh` and then `bash run.sh`. O
 
 ## Analytics and private Power BI
 
+**[Download the Power BI Desktop project](https://github.com/StarAv18/DecisionOS/archive/refs/heads/main.zip)**. Extract the ZIP, open `powerbi/DecisionOS.pbip` with its two sibling folders intact and choose Refresh. The four-page [synthetic report](powerbi/README.md) includes sales, product analytics, scenarios and forecast quality. Windows Desktop rendering remains to be verified.
+
 [Open Analytics](https://decisionos-api-32lj.onrender.com/analytics/) for sales, product drill-down and forecast quality. FastAPI serves session-specific metrics at GET /api/v1/analytics. Use date, category and product filters or switch between daily, weekly and monthly totals. Forecasts remain workspace-wide. Rerun old forecasts to populate the rolling evaluation chart.
 
 Try the [synthetic CSV](powerbi/example.csv) in a temporary demo. The optional category column requires a nonempty consistent label per completed product. Older files show Uncategorized. Select All dates for $69.00 across four orders. For forecasting, restore the built-in synthetic demo or use at least 56 days.

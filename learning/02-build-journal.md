@@ -29,3 +29,17 @@ Verified the MCP branch lookup using the secure key. Paused POST requests and co
 ## 2026-12-16 · Analytics and Power BI
 
 Base 1777f79. Find the integration SHA with `git log -1 --format=%H -- powerbi/views.sql`. Goal was to reconcile sales and protect private reports. Import reduces query load at the cost of refresh lag. Local SQLite had 27 passes and one PostgreSQL skip. PostgreSQL had 28 passes. Both browser builds passed. Live Microsoft validation remains pending.
+
+## 2026-12-16 · Power BI Desktop project
+
+Base ff36288. Find the project commit with `git log -1 --format=%H -- powerbi/DecisionOS.pbip`. The earlier setup recipes required manual report assembly. The new PBIP points at DecisionOS.Report/definition.pbir, which resolves ../DecisionOS.SemanticModel. The four-page report uses an offline synthetic snapshot. This makes the demo portable but requires a separate refresh path for current orders.
+
+PBIP ek entry file hai. Visuals Report folder mein hain aur measures model.bim mein. Sirf entry file download karoge toh report nahi khulegi. If charts show no data, refresh the model and check View as. If a visual breaks after renaming a measure, compare its Property with the model name. The validator also had to resolve Microsoft's embedded schema by download URL because its internal ID had different punctuation.
+
+Run `python -m pytest -q test_powerbi_project.py`. The tests decode the synthetic rows, compare forecast history and check visual bindings. PostgreSQL suite passed 30 tests. Windows rendering and Microsoft Service access are unverified.
+
+Concept questions. Why use a project? Why exclude the cache? When does a snapshot become stale? Why exclude refunds? Why is growth sometimes blank?
+
+Implementation questions. Where is byPath? How does Binary.Decompress restore rows? Which field identifies an order? What does WorkspaceReader filter? How does the test detect overlapping rectangles?
+
+Practice and teach-back, pending personal verification. Open the project, refresh and explain how a slicer changes Revenue. Reproduce $59,446.67 for the last 30 observed days. Explain how Desktop author access differs from the embedded user role.
