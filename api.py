@@ -26,22 +26,41 @@ from sqlalchemy.orm import DeclarativeBase, Session
 from sqlalchemy.exc import IntegrityError
 from analytics_core import sample, parse, summary, forecast, simulate, series
 
-url = (
-    os.getenv("DATABASE_URL", "sqlite:///decision.db")
-    .replace("postgres://", "postgresql://", 1)
-    .replace("postgresql://", "postgresql+psycopg://", 1)
-)
-if os.getenv("RENDER") and not url.startswith("postgresql+psycopg://"):
-    raise RuntimeError("Persistent PostgreSQL required")
 import certifi
 from sqlalchemy.engine import make_url
 
-database_url = make_url(url)
-if (database_url.host or "").endswith(".neon.tech"):
-    database_url = database_url.update_query_dict(
-        {"sslmode": "verify-full", "sslrootcert": certifi.where()}
+
+def engine_for(raw):
+    url = raw.replace("postgres://", "postgresql://", 1).replace(
+        "postgresql://", "postgresql+psycopg://", 1
     )
-db = create_engine(database_url, pool_pre_ping=True, hide_parameters=True)
+    if os.getenv("RENDER") and not url.startswith("postgresql+psycopg://"):
+        raise RuntimeError("Persistent PostgreSQL required")
+    database_url = make_url(url)
+    if (database_url.host or "").endswith(".neon.tech"):
+        database_url = database_url.update_query_dict(
+            {"sslmode": "verify-full", "sslrootcert": certifi.where()}
+        )
+    return create_engine(database_url, pool_pre_ping=True, hide_parameters=True)
+
+
+# The original DATABASE_URL is retained until cutover has been independently verified.
+migration_phase = os.getenv("DECISIONOS_MIGRATION_PHASE", "")
+if migration_phase not in {"", "prepare", "copy", "active"}:
+    raise RuntimeError("Unknown database migration phase")
+if migration_phase in {"prepare", "copy"} and os.getenv("PAUSE_WRITES") != "1":
+    raise RuntimeError("Pause writes before migration")
+if migration_phase == "active" and os.getenv("PAUSE_WRITES") == "1":
+    raise RuntimeError("Remove write pause when activating the target")
+source_db = engine_for(os.getenv("DATABASE_URL", "sqlite:///decision.db"))
+db = source_db
+if migration_phase in {"copy", "active"}:
+    if not os.getenv("RENDER"):
+        raise RuntimeError("Account cutover is restricted to the managed deployment")
+    db = engine_for(os.environ["DECISIONOS_TARGET_URL"])
+    from account_migration import validate_target
+
+    validate_target(db)
 
 
 class Base(DeclarativeBase):
@@ -122,6 +141,14 @@ def worker(stop):
 
 @asynccontextmanager
 async def lifespan(app):
+    if migration_phase in {"copy", "active"}:
+        from account_migration import copy_or_verify
+
+        try:
+            copy_or_verify(source_db, db, migration_phase)
+        except Exception:
+            # Do not leak connection URLs, credentials, or workspace contents.
+            raise RuntimeError("DecisionOS account migration stopped before activation") from None
     if os.getenv("TRANSFER_SOURCE_URL"):
         from migration_rehearsal import startup_transfer
 
