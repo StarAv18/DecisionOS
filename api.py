@@ -52,7 +52,7 @@ if migration_phase in {"prepare", "copy"} and os.getenv("PAUSE_WRITES") != "1":
     raise RuntimeError("Pause writes before migration")
 if migration_phase == "active" and os.getenv("PAUSE_WRITES") == "1":
     raise RuntimeError("Remove write pause when activating the target")
-source_db = engine_for(os.getenv("DATABASE_URL", "sqlite:///decision.db"))
+source_db = None if migration_phase == "active" else engine_for(os.getenv("DATABASE_URL", "sqlite:///decision.db"))
 db = source_db
 if migration_phase in {"copy", "active"}:
     if not os.getenv("RENDER"):
@@ -149,6 +149,13 @@ async def lifespan(app):
         except Exception:
             # Do not leak connection URLs, credentials, or workspace contents.
             raise RuntimeError("DecisionOS account migration stopped before activation") from None
+    if migration_phase == "prepare":
+        with source_db.connect() as conn:
+            from account_migration import normalized_host, SOURCE_HOST
+            if normalized_host(source_db) != SOURCE_HOST or source_db.url.database != "neondb":
+                raise RuntimeError("Unexpected source database; migration refused")
+            conn.execute(select(Space.id).limit(1))
+        print("DecisionOS migration: source verified; new writes paused", flush=True)
     if os.getenv("TRANSFER_SOURCE_URL"):
         from migration_rehearsal import startup_transfer
 
