@@ -1,6 +1,5 @@
 """Guarded transfer from the previously documented Neon writer to the new account."""
 from sqlalchemy import inspect, text
-from migration_rehearsal import transfer
 
 SOURCE_HOST = "ep-cold-credit-bie1gk7e.c-5.ap-southeast-1.aws.neon.tech"
 TARGET_HOST = "ep-curly-water-bisgkekn.c-5.ap-southeast-1.aws.neon.tech"
@@ -21,6 +20,8 @@ def copy_or_verify(source, target, phase):
     if phase == "copy":
         if normalized_host(source) != SOURCE_HOST or source.url.database != "neondb":
             raise ValueError("Wrong previously documented source")
+        from migration_rehearsal import transfer
+
         count = transfer(source, target)
         if count is not None:
             print(f"DecisionOS account migration verified {count} workspaces", flush=True)
