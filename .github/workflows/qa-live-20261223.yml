@@ -1,0 +1,25 @@
+name: DecisionOS live synthetic QA
+on:
+  push:
+    branches: [qa-live-20261223]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SMOKE_URL: https://decisionos-api-32lj.onrender.com
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+        working-directory: apps/web
+      - name: Check live app and database
+        run: |
+          curl -fsS --retry 4 --retry-delay 5 --retry-all-errors --max-time 60 "$SMOKE_URL/health/ready" | grep -q '"ok":true'
+          curl -fsS "$SMOKE_URL/" | grep -q DecisionOS
+      - name: Run current browser smoke test against synthetic session
+        run: CHROME="$(command -v google-chrome)" node apps/web/smoke.mjs
